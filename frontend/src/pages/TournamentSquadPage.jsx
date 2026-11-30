@@ -7,6 +7,7 @@ import { formatFeeShort } from "../utils/currency";
 import { useAuth } from "../context/AuthContext";
 import { resolveFileUrl } from "../utils/fileUrl";
 import { useLanguage } from "../i18n/LanguageContext";
+import TournamentLinkManager from "../components/TournamentLinkManager";
 
 function formatDate(d) {
   const date = new Date(d);
@@ -381,6 +382,8 @@ export default function TournamentSquadPage() {
         )}
       </div>
 
+      {!isPlayer && <TournamentLinkManager tournament={tournament} />}
+
       {!isPlayer && tournament.teamLineups?.length > 0 && (
         <p className="help-text" style={{ marginTop: -8, marginBottom: 16 }}>
           {t("tournamentSquadPage.syncHelpPrefix")}{" "}
@@ -517,6 +520,7 @@ export default function TournamentSquadPage() {
                       {r.khmerName ? `${r.khmerName} · ` : ""}
                       {t("tournamentSquadPage.dobLabel")} {formatDob(r.dateOfBirth) || "—"} · <span className="caps-display">{r.team}</span>
                       {r.registeredBy ? t("tournamentSquadPage.registeredByStaff") : ""}
+                      {r.viaLink ? ` · ${t("tournamentLinks.viaLinkBadge")}` : ""}
                     </p>
                   </div>
                   {(!isPlayer || isMine) && tournament.entryFee > 0 && (

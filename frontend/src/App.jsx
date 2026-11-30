@@ -40,6 +40,7 @@ import PosterGenerator from "./pages/PosterGenerator";
 import PaymentReturn from "./pages/PaymentReturn";
 import RefereeSchedulePage from "./pages/RefereeSchedulePage";
 import PlayerRegister from "./pages/PlayerRegister";
+import TournamentJoin from "./pages/TournamentJoin";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminTournamentPlans from "./pages/AdminTournamentPlans";
 import CoachModePicker from "./pages/CoachModePicker";
@@ -134,6 +135,9 @@ export default function App() {
             no login (the player doesn't have an account yet). The token in
             the URL authorizes it; see PlayerRegister.jsx. */}
         <Route path="/register/:token" element={<PlayerRegister />} />
+        {/* Public tournament sign-up link (no login) — posted in a team's
+            group; works only while the link is open. See TournamentJoin.jsx. */}
+        <Route path="/t/:token" element={<TournamentJoin />} />
         <Route path="/search" element={<SearchPage />} />
         {/* The shop moved to its own site (shop-project) — send visitors there */}
         <Route path="/shop" element={<GoToShop />} />

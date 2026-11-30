@@ -28,6 +28,9 @@ const registrationSchema = new mongoose.Schema(
     // null = the player registered themselves; set = which Admin/Head
     // Coach account registered them instead (no phone / couldn't self-serve).
     registeredBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
+    // Set when the person registered themselves through a shareable
+    // tournament sign-up link (no login) — see models/TournamentLink.js.
+    viaLink: { type: mongoose.Schema.Types.ObjectId, ref: "TournamentLink", default: null },
     // true = this person is older than the tournament's normal age cutoff
     // and used up one of the limited overage exception slots to register.
     // Always false when the tournament has no age limit set.

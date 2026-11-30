@@ -19,6 +19,7 @@ const attendanceRoutes = require("./routes/attendanceRoutes");
 const trainingFeeRoutes = require("./routes/trainingFeeRoutes");
 const schoolImportRoutes = require("./routes/schoolImportRoutes");
 const registrationRoutes = require("./routes/registrationRoutes");
+const tournamentLinkRoutes = require("./routes/tournamentLinkRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const tournamentPlanRoutes = require("./routes/tournamentPlanRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
@@ -53,6 +54,8 @@ app.use("/api/coach", coachRoutes);
 app.use("/api/teams", teamRoutes);
 app.use("/api/sponsors", sponsorRoutes);
 app.use("/api/tournaments", tournamentRoutes);
+// Public tournament sign-up links (no login) — /t/<token> on the website.
+app.use("/api/tournament-links", tournamentLinkRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/bakong", bakongRoutes);

@@ -594,6 +594,8 @@ exports.deleteTournament = async (req, res) => {
     if (!canManage(req, tournament)) return res.status(403).json({ message: "Access denied" });
 
     await tournament.deleteOne();
+    // Its sign-up links die with it.
+    await require("../models/TournamentLink").deleteMany({ tournament: tournament._id });
     res.json({ message: "Tournament deleted" });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -1109,4 +1111,16 @@ exports.setRegistrationCategories = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
+};
+
+// Shared with controllers/tournamentLinkController.js (the public sign-up
+// link), so registering through a link follows exactly the same rules.
+exports.helpers = {
+  buildRegistration,
+  ensureTournamentLineup,
+  addAthleteToLineup,
+  tournamentTeams,
+  isTeamAllowed,
+  canSee,
+  canManage,
 };

@@ -18,6 +18,7 @@ const {
   exportRegistrationsCsv,
   setRegistrationCategories,
 } = require("../controllers/tournamentController");
+const { listLinks, createLink, updateLink, deleteLink } = require("../controllers/tournamentLinkController");
 
 router.use(requireAuth);
 
@@ -50,5 +51,12 @@ router.post("/:id/settle-debts", requireRole("ADMIN", "HEAD_COACH"), coachCan("t
 
 // Open/close self-service registration for this tournament.
 router.patch("/:id/registration-status", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), setRegistrationClosed);
+
+// Shareable sign-up links (paste in a team's group — people register with no
+// login while the link is open). The public side is routes/tournamentLinkRoutes.js.
+router.get("/:id/links", requireRole("ADMIN", "HEAD_COACH"), listLinks);
+router.post("/:id/links", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), createLink);
+router.patch("/:id/links/:linkId", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), updateLink);
+router.delete("/:id/links/:linkId", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), deleteLink);
 
 module.exports = router;
