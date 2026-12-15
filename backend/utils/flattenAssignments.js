@@ -14,9 +14,19 @@ function flattenAssignments(athlete, teamFilter) {
     dateOfBirth: athlete.dateOfBirth,
     gender: athlete.gender,
     address: athlete.address,
+    placeOfBirth: athlete.placeOfBirth || "",
     isAvailable: athlete.isAvailable,
     photoUrl: athlete.photoUrl,
     photoPublicId: athlete.photoPublicId,
+    supportingDocuments: Array.isArray(athlete.supportingDocuments)
+      ? athlete.supportingDocuments.map((d) => ({
+          _id: d._id,
+          label: d.label || "",
+          fileUrl: d.fileUrl || "",
+          publicId: d.publicId || "",
+          resourceType: d.resourceType || "image",
+        }))
+      : [],
     // Admin/Head Coach only (see the Athlete model's comment) — the caller
     // (athleteController.getAllAthletes / coachRoutes' /my-team) is
     // responsible for stripping this back out when the caller is a Player.
@@ -32,10 +42,15 @@ function flattenAssignments(athlete, teamFilter) {
     // deciding which "pending" tab a row belongs in.
     pendingChanges: athlete.pendingChanges || null,
   };
+
   return (athlete.assignments || [])
     .filter((a) => !teamFilter || a.team === teamFilter)
     .map((a) => {
-      const fees = (a.fees || []).map((f) => ({ _id: f._id, amount: f.amount || 0, note: f.note || "" }));
+      const fees = (a.fees || []).map((f) => ({
+        _id: f._id,
+        amount: f.amount || 0,
+        note: f.note || "",
+      }));
       const conductNotes = (a.conductNotes || []).map((n) => ({
         _id: n._id,
         text: n.text || "",

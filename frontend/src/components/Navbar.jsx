@@ -219,6 +219,7 @@ export default function Navbar() {
                 <Label>{t("navbar.cards")}</Label>
                 <L to="/admin/cards">🪪 {t("navbar.exportCards")}</L>
                 <L to="/admin/cards/back">🖨️ {t("navbar.printCardBacks")}</L>
+                <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
               </NavDropdown>
               <NavDropdown
                 label={`🏆 ${t("navbar.competitions")}`}
@@ -259,6 +260,7 @@ export default function Navbar() {
               <L to="/admin/tournaments">🏆 {t("navbar.tournaments")}</L>
               <L to="/debt-report">📉 {t("navbar.studentDebts")}</L>
               <L to="/admin/stats">📊 {t("navbar.stats")}</L>
+              <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
               {morePublic()}
             </>
           )}
@@ -270,6 +272,7 @@ export default function Navbar() {
               {athleteId && <L to="/tournaments">🏆 {t("navbar.tournaments")}</L>}
               <L to="/squad-list">👥 {t("navbar.squadList")}</L>
               <L to="/jersey-orders">👕 {t("navbar.jerseyOrders")}</L>
+              <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
               {morePublic()}
             </>
           )}

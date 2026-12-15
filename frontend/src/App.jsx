@@ -41,6 +41,7 @@ import PaymentReturn from "./pages/PaymentReturn";
 import RefereeSchedulePage from "./pages/RefereeSchedulePage";
 import PlayerRegister from "./pages/PlayerRegister";
 import TournamentJoin from "./pages/TournamentJoin";
+import TeamRosterPage from "./pages/TeamRosterPage";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminTournamentPlans from "./pages/AdminTournamentPlans";
 import CoachModePicker from "./pages/CoachModePicker";
@@ -139,6 +140,17 @@ export default function App() {
             group; works only while the link is open. See TournamentJoin.jsx. */}
         <Route path="/t/:token" element={<TournamentJoin />} />
         <Route path="/search" element={<SearchPage />} />
+        {/* Team roster — name, player/role, jersey number, jersey name and
+            certificate documents. Team-scoped by the API (admins see all,
+            head coaches and players see only their own team). */}
+        <Route
+          path="/team-roster"
+          element={
+            <ProtectedRoute role={["ADMIN", "HEAD_COACH", "PLAYER"]}>
+              <TeamRosterPage />
+            </ProtectedRoute>
+          }
+        />
         {/* The shop moved to its own site (shop-project) — send visitors there */}
         <Route path="/shop" element={<GoToShop />} />
         <Route path="/pricing" element={<PricingPage />} />
