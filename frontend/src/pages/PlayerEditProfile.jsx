@@ -177,10 +177,7 @@ export default function PlayerEditProfile() {
           <input value={form.address} onChange={update("address")} />
         </div>
         <div className="field">
-          {currentPhotoUrl && !photo && (
-            <img src={resolveFileUrl(currentPhotoUrl)} alt="Current" className="edit-current-photo" />
-          )}
-          <PhotoCropInput label={t("playerEditProfile.photo")} value={photo} onChange={setPhoto} />
+          <PhotoCropInput label={t("playerEditProfile.photo")} value={photo} onChange={setPhoto} currentImageUrl={currentPhotoUrl ? resolveFileUrl(currentPhotoUrl) : ""} />
           <p className="help-text">{t("playerEditProfile.keepCurrentPhoto")}</p>
         </div>
 

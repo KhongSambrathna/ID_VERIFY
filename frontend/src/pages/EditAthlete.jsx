@@ -788,10 +788,7 @@ export default function EditAthlete() {
           </div>
         )}
         <div className="field">
-          {currentPhotoUrl && !photo && (
-            <img src={resolveFileUrl(currentPhotoUrl)} alt="Current" className="edit-current-photo" />
-          )}
-          <PhotoCropInput label={t("editAthlete.photo")} value={photo} onChange={setPhoto} />
+          <PhotoCropInput label={t("editAthlete.photo")} value={photo} onChange={setPhoto} currentImageUrl={currentPhotoUrl ? resolveFileUrl(currentPhotoUrl) : ""} />
           <p className="help-text">{t("editAthlete.keepCurrentPhoto")}</p>
         </div>
 

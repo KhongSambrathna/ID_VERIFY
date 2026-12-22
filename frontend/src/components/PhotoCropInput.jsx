@@ -3,7 +3,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 
 const BOX = 280;
 
-export default function PhotoCropInput({ value, onChange, label, accept = "image/*" }) {
+export default function PhotoCropInput({ value, onChange, label, accept = "image/*", currentImageUrl = "" }) {
   const { language } = useLanguage();
   const km = language === "km";
   const [source, setSource] = useState(null);
@@ -11,6 +11,7 @@ export default function PhotoCropInput({ value, onChange, label, accept = "image
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [drag, setDrag] = useState(null);
   const [error, setError] = useState("");
+  const [loadingCurrent, setLoadingCurrent] = useState(false);
   const srcUrl = useMemo(() => (source ? URL.createObjectURL(source.file) : ""), [source]);
   const scale = source ? Math.max(BOX / source.width, BOX / source.height) : 1;
 
@@ -44,6 +45,37 @@ export default function PhotoCropInput({ value, onChange, label, accept = "image
       setError("Could not open this image.");
     };
     img.src = tempUrl;
+  };
+
+  const cropCurrent = async () => {
+    if (!currentImageUrl) return;
+    setLoadingCurrent(true);
+    setError("");
+    try {
+      const response = await fetch(currentImageUrl, { mode: "cors" });
+      if (!response.ok) throw new Error("Could not download current image.");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) throw new Error("Current file is not an image.");
+      const file = new File([blob], "current-profile.jpg", { type: blob.type });
+      const tempUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(tempUrl);
+        setSource({ file, width: img.naturalWidth, height: img.naturalHeight });
+        setZoom(1);
+        setOffset({ x: 0, y: 0 });
+        setLoadingCurrent(false);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(tempUrl);
+        setError("Could not open this image.");
+        setLoadingCurrent(false);
+      };
+      img.src = tempUrl;
+    } catch (err) {
+      setError(err.message || "Could not open this image.");
+      setLoadingCurrent(false);
+    }
   };
 
   const applyCrop = () => {
@@ -87,8 +119,9 @@ export default function PhotoCropInput({ value, onChange, label, accept = "image
   return <div className="photo-crop-field">
     {label && <label>{label}</label>}
     <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-      {previewUrl && <img src={previewUrl} alt="Cropped profile preview" style={{ width: 68, height: 68, objectFit: "cover", borderRadius: "50%", border: "1px solid #ccd2dc" }} />}
+      {(previewUrl || currentImageUrl) && <img src={previewUrl || currentImageUrl} alt={previewUrl ? "Cropped profile preview" : "Current profile photo"} style={{ width: 68, height: 68, objectFit: "cover", borderRadius: "50%", border: "1px solid #ccd2dc" }} />}
       <input type="file" accept={accept} onChange={choose} />
+      {currentImageUrl && !value && <button type="button" className="btn btn-outline btn-sm" onClick={cropCurrent} disabled={loadingCurrent}>{loadingCurrent ? (km ? "កំពុងបើករូប…" : "Loading image…") : (km ? "កាត់រូបបច្ចុប្បន្ន" : "Crop current photo")}</button>}
     </div>
     {error && <small role="alert" style={{ color: "#b42318" }}>{km ? "មិនអាចបើក ឬកាត់រូបភាពនេះបានទេ។" : error}</small>}
     {source && <div role="dialog" aria-modal="true" aria-label={km ? "កាត់រូបភាពកីឡាករ" : "Crop profile photo"} className="photo-crop-backdrop">

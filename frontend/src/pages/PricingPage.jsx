@@ -12,6 +12,9 @@ export default function PricingPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [services, setServices] = useState(null);
+  const [teamSubscription, setTeamSubscription] = useState(null);
+  const [teamSubscriptionLoading, setTeamSubscriptionLoading] = useState(false);
+  const [teamSubscriptionError, setTeamSubscriptionError] = useState("");
   const [teams, setTeams] = useState([]);
   const [teamsLoaded, setTeamsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -35,6 +38,15 @@ export default function PricingPage() {
       .finally(() => setTeamsLoaded(true));
   }, [user?.role, t]);
 
+  useEffect(() => {
+    if (user?.role !== "HEAD_COACH") return;
+    setTeamSubscriptionLoading(true);
+    api.get("/teams/mine/subscription")
+      .then(({ data }) => setTeamSubscription(data))
+      .catch((err) => setTeamSubscriptionError(err.response?.data?.message || t("pricingPage.failedToLoad")))
+      .finally(() => setTeamSubscriptionLoading(false));
+  }, [user?.role, t]);
+
   // "Contact Admin" placeholder for any service price not filled in yet.
   const money = (value, suffix = "") =>
     value == null ? t("pricingPage.contactForPrice") : `$${value}${suffix}`;
@@ -48,13 +60,41 @@ export default function PricingPage() {
         <p>{t("pricingPage.subtitle")}</p>
       </div>
 
+      <section className="pricing-subscription-entry card">
+        <div>
+          <h2>{t("pricingPage.subscriptionHeading")}</h2>
+          <p>{t("pricingPage.subscriptionIntro")}</p>
+          {user?.role === "HEAD_COACH" && !teamSubscriptionLoading && teamSubscription && (() => {
+            const sub = teamSubscription.subscription || {};
+            const price = sub.currency === "KHR"
+              ? `៛${Math.round(sub.amount || 0).toLocaleString("en-US")}`
+              : `$${Number(sub.amount || 0).toFixed(2)}`;
+            return <div className="pricing-subscription-summary">
+              <strong>{teamSubscription.team}</strong>
+              {sub.amount > 0 && <span>{price} · {sub.durationDays || 365} {t("pricingPage.days")}</span>}
+              {sub.features?.length > 0 && <span>{sub.features.length} {t("pricingPage.featuresIncluded")}</span>}
+              {sub.status === "active" && sub.expiresAt && <span>{t("pricingPage.activeUntil")}: {new Date(sub.expiresAt).toLocaleDateString(language === "km" ? "km-KH" : "en-US")}</span>}
+            </div>;
+          })()}
+          {teamSubscriptionLoading && <p>{t("common.loading")}</p>}
+          {teamSubscriptionError && <p className="error-text">{teamSubscriptionError}</p>}
+        </div>
+        {user?.role === "HEAD_COACH" ? (
+          <Link to="/team-subscription" className="btn btn-primary">{t("pricingPage.manageSubscription")}</Link>
+        ) : user?.role === "ADMIN" ? (
+          <a href="#subscription-settings" className="btn btn-primary">{t("pricingPage.manageSubscription")}</a>
+        ) : (
+          <Link to="/login" className="btn btn-primary">{t("pricingPage.coachSignIn")}</Link>
+        )}
+      </section>
+
       {loading && <p>{t("common.loading")}</p>}
       {error && <p className="error-text">{error}</p>}
 
       {!loading && !error && (
         <>
           {user?.role === "ADMIN" && (
-            <section className="pricing-admin-settings">
+            <section className="pricing-admin-settings" id="subscription-settings">
               <h2 className="pricing-section-title">{t("pricingPage.adminSubscriptionSettings")}</h2>
               <p className="pricing-section-intro">{t("pricingPage.adminSubscriptionSettingsIntro")}</p>
               {!teamsLoaded ? <p>{t("common.loading")}</p> : teams.length === 0 ? <p>{t("pricingPage.noTeams")}</p> : teams.map((team) => (

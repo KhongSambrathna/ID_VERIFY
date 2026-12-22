@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import AdminIdentityReview from "./pages/AdminIdentityReview";
+import AdminRegistrationLinks from "./pages/AdminRegistrationLinks";
 import AddAthlete from "./pages/AddAthlete";
 import EditAthlete from "./pages/EditAthlete";
 import AthleteCardPage from "./pages/AthleteCardPage";
@@ -201,6 +202,14 @@ export default function App() {
           element={
             <ProtectedRoute role="ADMIN">
               <AdminIdentityReview />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/registration-links"
+          element={
+            <ProtectedRoute role="ADMIN">
+              <AdminRegistrationLinks />
             </ProtectedRoute>
           }
         />

@@ -210,9 +210,10 @@ export default function Navbar() {
               <L to="/admin/identity-review">🏠 {t("navbar.identityReview")}</L>
               <NavDropdown
                 label={`👥 ${t("navbar.athletes")}`}
-                active={anyActive("/admin/new", "/admin/school-import", "/admin/cards", "/admin/cards/back", "/debt-report", "/admin/stats")}
+                active={anyActive("/admin/new", "/admin/school-import", "/admin/registration-links", "/admin/cards", "/admin/cards/back", "/debt-report", "/admin/stats")}
               >
                 <L to="/admin/new">➕ {t("navbar.addAthlete")}</L>
+                <L to="/admin/registration-links">🔗 {t("adminDashboard.registrationLinksTab")}</L>
                 <L to="/admin/school-import">🏫 {t("schoolImport.navLink")}</L>
                 <L to="/debt-report">📉 {t("navbar.studentDebts")}</L>
                 <L to="/admin/stats">📊 {t("navbar.stats")}</L>

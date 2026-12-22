@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../api/axios";
 import { resolveFileUrl } from "../utils/fileUrl";
 import { useLanguage } from "../i18n/LanguageContext";
-import AdminDashboard from "./AdminDashboard";
+import { useAuth } from "../context/AuthContext";
 
 export default function AdminIdentityReview() {
   const { t, language } = useLanguage();
+  const { role } = useAuth();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,7 +16,7 @@ export default function AdminIdentityReview() {
   const [verifyStatus, setVerifyStatus] = useState("");
   const [query, setQuery] = useState("");
   const [pendingOnly, setPendingOnly] = useState(false);
-  const [activeView, setActiveView] = useState("review");
+  const [actionBusy, setActionBusy] = useState("");
   const km = language === "km";
 
   const load = useCallback(async ({ silent = false } = {}) => {
@@ -59,17 +61,30 @@ export default function AdminIdentityReview() {
     }
   };
 
+  const removeAssignment = async (row) => {
+    const lastTeam = rows.filter((item) => item._id === row._id).length <= 1;
+    const prompt = lastTeam
+      ? (km ? "នេះជាក្រុម/តួនាទីតែមួយគត់របស់កីឡាករនេះ។ ការដកចេញនឹងលុបកំណត់ត្រាកីឡាករទាំងមូល។ បន្តទេ?" : "This is the player's only team/role. Removing it will delete the full player record. Continue?")
+      : (km ? `ដក ${row.khmerName || row.fullName} ចេញពីក្រុម ${row.team} ឬ?` : `Remove ${row.fullName} from ${row.team}?`);
+    if (!window.confirm(prompt)) return;
+    const key = `delete:${row.assignmentId}`;
+    setActionBusy(key);
+    setError("");
+    try {
+      await api.delete(`/athletes/${row._id}/assignments/${row.assignmentId}`);
+      await load({ silent: true });
+    } catch (err) {
+      setError(err.response?.data?.message || (km ? "មិនអាចលុបកីឡាករបានទេ" : "Could not remove player"));
+    } finally {
+      setActionBusy("");
+    }
+  };
+
   return (
     <main className="container dash-body" style={{ paddingTop: 24, paddingBottom: 40 }}>
       <h1>{km ? "ពិនិត្យឯកសារកំណត់អត្តសញ្ញាណកីឡាករ" : "Review player identity documents"}</h1>
       <p>{km ? "មើលរូបថត និងឯកសារអត្តសញ្ញាណ រួចចុចផ្ទៀងផ្ទាត់។ ការបន្ថែមឬដកកីឡាករចេញពីក្រុម មិនត្រូវការការអនុម័តពី Admin ទេ។" : "Review player photos and identity documents, then verify them. Team managers can add or remove roster members without Admin approval."}</p>
 
-      <div role="tablist" aria-label={km ? "ផ្នែក Admin" : "Admin sections"} style={{ display: "flex", gap: 8, borderBottom: "1px solid #d8dce5", margin: "18px 0", paddingBottom: 10 }}>
-        <button type="button" role="tab" aria-selected={activeView === "review"} className={activeView === "review" ? "btn btn-primary" : "btn btn-outline"} onClick={() => setActiveView("review")}>{km ? "🪪 ត្រួតពិនិត្យអត្តសញ្ញាណ" : "🪪 Identity review"}</button>
-        <button type="button" role="tab" aria-selected={activeView === "dashboard"} className={activeView === "dashboard" ? "btn btn-primary" : "btn btn-outline"} onClick={() => setActiveView("dashboard")}>{km ? "📊 ផ្ទាំងគ្រប់គ្រង" : "📊 Dashboard"}</button>
-      </div>
-
-      {activeView === "dashboard" ? <AdminDashboard /> : <>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "0 0 16px" }}>
         <span className="badge">{km ? "កំណត់ត្រា" : "Records"}: {rows.length}</span>
         <span className="badge verified">{km ? "បានផ្ទៀងផ្ទាត់" : "Verified"}: {rows.filter((r) => r.status === "verified").length}</span>
@@ -93,6 +108,7 @@ export default function AdminIdentityReview() {
           {km ? "បង្ហាញតែមិនទាន់ផ្ទៀងផ្ទាត់" : "Unverified only"}
         </label>
         <strong>{filtered.length} {km ? "កំណត់ត្រា" : "records"}</strong>
+        {role === "ADMIN" && <Link to="/admin/new" className="btn btn-primary">{km ? "+ បន្ថែមកីឡាករ" : "+ Add player"}</Link>}
       </div>
 
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
@@ -124,14 +140,18 @@ export default function AdminIdentityReview() {
                   <small style={{ display: "block", overflowWrap: "anywhere", marginTop: 3 }}>{doc.label || (km ? `ឯកសារ ${i + 1}` : `Document ${i + 1}`)}</small>
                 </a>)}
               </div> : <p style={{ color: "#b42318", fontWeight: 600 }}>{km ? "ខ្វះឯកសារកំណត់អត្តសញ្ញាណ — មិនទាន់អាចបញ្ជាក់បានទេ" : "Identity documents missing — cannot verify yet"}</p>}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
                 <span className={`badge ${waiting ? "pending" : "verified"}`}>{waiting ? (docs.length ? (km ? "ឯកសាររង់ចាំផ្ទៀងផ្ទាត់" : "Documents need verification") : (km ? "ខ្វះឯកសារ" : "Missing documents")) : (km ? "បានផ្ទៀងផ្ទាត់ឯកសារ" : "Documents verified")}</span>
+                {role === "ADMIN" && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <Link className="action-btn" to={`/admin/athlete/${r._id}?team=${encodeURIComponent(r.team || "")}`}>{km ? "មើល" : "View"}</Link>
+                  <Link className="action-btn" to={`/admin/athlete/${r._id}/edit`}>{km ? "កែប្រែ" : "Edit"}</Link>
+                  <button className="action-btn danger" disabled={actionBusy === `delete:${r.assignmentId}`} onClick={() => removeAssignment(r)}>{actionBusy === `delete:${r.assignmentId}` ? "…" : (km ? "លុប" : "Delete")}</button>
+                </div>}
               </div>
             </article>;
           })}
         </div>
       )}
-      </>}
     </main>
   );
 }
