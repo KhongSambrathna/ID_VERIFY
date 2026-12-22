@@ -3,6 +3,9 @@ export const km = {
   "pricingPage.subtitle":
     "គម្រោងជាវសម្រាប់ក្រុម និងសេវាកម្មបន្ថែមផ្សេងទៀតសម្រាប់ព្រឹត្តិការណ៍កីឡារបស់អ្នក។",
   "pricingPage.failedToLoad": "បរាជ័យក្នុងការផ្ទុកព័ត៌មានតម្លៃ",
+  "pricingPage.adminSubscriptionSettings": "កំណត់តម្លៃការជាវក្រុម",
+  "pricingPage.adminSubscriptionSettingsIntro": "ជ្រើសក្រុមនីមួយៗ ដើម្បីកំណត់តម្លៃ រយៈពេល និងមុខងារដែលរួមបញ្ចូលក្នុងការជាវ។",
+  "pricingPage.noTeams": "មិនទាន់មានក្រុមទេ។",
 
   "pricingPage.subscriptionHeading": "គម្រោងជាវសម្រាប់ក្រុម",
   "pricingPage.subscriptionIntro":
@@ -61,6 +64,9 @@ export const en = {
   "pricingPage.title": "Services & Pricing",
   "pricingPage.subtitle": "Team subscription plans and extra services for your football events.",
   "pricingPage.failedToLoad": "Failed to load pricing information",
+  "pricingPage.adminSubscriptionSettings": "Manage team subscription pricing",
+  "pricingPage.adminSubscriptionSettingsIntro": "Set the price, duration, and included features for each team.",
+  "pricingPage.noTeams": "There are no teams yet.",
 
   "pricingPage.subscriptionHeading": "Team Subscription Plans",
   "pricingPage.subscriptionIntro":

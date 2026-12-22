@@ -25,18 +25,18 @@ router.use(requireAuth);
 // Bare paths above /:id, same reasoning as athleteRoutes.js.
 // REFEREE only gets this list (name/dates/rules/spots, no per-player
 // registration or fee detail) — see listTournaments' role-scoping comment.
-router.get("/", requireRole("ADMIN", "HEAD_COACH", "PLAYER", "REFEREE"), listTournaments);
+router.get("/", requireRole("ADMIN", "HEAD_COACH", "PLAYER", "REFEREE"), coachCan("tournaments"), listTournaments);
 router.post("/", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), createTournament);
-router.get("/:id", requireRole("ADMIN", "HEAD_COACH", "PLAYER"), getTournament);
+router.get("/:id", requireRole("ADMIN", "HEAD_COACH", "PLAYER"), coachCan("tournaments"), getTournament);
 router.put("/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), updateTournament);
 router.delete("/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), deleteTournament);
-router.get("/:id/export.csv", requireRole("ADMIN", "HEAD_COACH"), exportRegistrationsCsv);
+router.get("/:id/export.csv", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), exportRegistrationsCsv);
 
 // Self-registration — individual Player login only (the controller checks
 // req.athleteId is actually set; a legacy shared team login gets a clear
 // error instead of a 403 with no explanation).
-router.post("/:id/register", requireRole("PLAYER"), registerSelf);
-router.delete("/:id/registrations/:registrationId", requireRole("ADMIN", "HEAD_COACH", "PLAYER"), unregister);
+router.post("/:id/register", requireRole("PLAYER"), coachCan("tournaments"), registerSelf);
+router.delete("/:id/registrations/:registrationId", requireRole("ADMIN", "HEAD_COACH", "PLAYER"), coachCan("tournaments"), unregister);
 // Decline a player's own pending withdrawal request — keeps them registered.
 router.patch("/:id/registrations/:registrationId/keep", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), keepRegistration);
 
@@ -54,7 +54,7 @@ router.patch("/:id/registration-status", requireRole("ADMIN", "HEAD_COACH"), coa
 
 // Shareable sign-up links (paste in a team's group — people register with no
 // login while the link is open). The public side is routes/tournamentLinkRoutes.js.
-router.get("/:id/links", requireRole("ADMIN", "HEAD_COACH"), listLinks);
+router.get("/:id/links", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), listLinks);
 router.post("/:id/links", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), createLink);
 router.patch("/:id/links/:linkId", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), updateLink);
 router.delete("/:id/links/:linkId", requireRole("ADMIN", "HEAD_COACH"), coachCan("tournaments"), deleteLink);

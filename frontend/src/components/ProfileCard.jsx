@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../i18n/LanguageContext";
 import Avatar from "./Avatar";
+import PhotoCropInput from "./PhotoCropInput";
 
 // Settings → "My profile": the name and photo shown in the top bar.
 export default function ProfileCard() {
@@ -13,7 +14,6 @@ export default function ProfileCard() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const fileRef = useRef(null);
   const done = (data) => {
     login(localStorage.getItem("token"), data);
     setMsg(t("profile.saved"));
@@ -47,7 +47,6 @@ export default function ProfileCard() {
       setErr(e2.response?.data?.message || t("common.failedToSave"));
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   };
   const removePhoto = async () => {
@@ -71,16 +70,13 @@ export default function ProfileCard() {
           <b style={{ overflowWrap: "anywhere" }}>{p.name || user?.username}</b>
           <small className="mini-empty">@{user?.username}</small>
           <span>
-            <button type="button" className="link-btn" disabled={busy} onClick={() => fileRef.current?.click()}>
-              📷 {user?.photoUrl ? t("profile.changePhoto") : t("profile.addPhoto")}
-            </button>
+            <PhotoCropInput value={null} onChange={upload} />
             {user?.photoUrl && (
               <button type="button" className="link-btn" disabled={busy} onClick={removePhoto} style={{ marginLeft: 8 }}>
                 {t("profile.removePhoto")}
               </button>
             )}
           </span>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
         </div>
       </div>
       <div className="field">

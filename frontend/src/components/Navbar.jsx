@@ -115,7 +115,7 @@ export default function Navbar() {
     navigate("/");
   };
 
-  const dashboardPath = isAdmin ? "/admin" : isHeadCoach ? "/coach" : isReferee ? "/referee" : "/player";
+  const dashboardPath = isAdmin ? "/admin/identity-review" : isHeadCoach ? "/coach" : isReferee ? "/referee" : "/player";
 
   // "More" — the public pages, tucked away for signed-in users who mostly
   // live in their dashboard.
@@ -207,7 +207,7 @@ export default function Navbar() {
           {/* ---------- Admin ---------- */}
           {isAuthed && isAdmin && (
             <>
-              <L to="/admin">🏠 {t("navbar.dashboard")}</L>
+              <L to="/admin/identity-review">🏠 {t("navbar.identityReview")}</L>
               <NavDropdown
                 label={`👥 ${t("navbar.athletes")}`}
                 active={anyActive("/admin/new", "/admin/school-import", "/admin/cards", "/admin/cards/back", "/debt-report", "/admin/stats")}
@@ -232,7 +232,6 @@ export default function Navbar() {
                 <L to="/admin/jersey-orders">👕 {t("navbar.jerseyOrders")}</L>
               </NavDropdown>
               {/* Shop, stock, invoices, reports, money and KHQR live on the shop site now */}
-              <a href={`${SHOP_URL}/admin/shop`}>🛒 {t("navbar.shopAndMoney")} ↗</a>
               <NavDropdown
                 label={`⚙️ ${t("navbar.system")}`}
                 active={anyActive("/admin/users", "/admin/teams", "/admin/sponsors", "/admin/poster", "/admin/telegram", "/admin/analytics", ...publicLinks)}
@@ -256,11 +255,14 @@ export default function Navbar() {
           {isAuthed && isHeadCoach && (
             <>
               <L to="/coach">🏠 {t("navbar.dashboard")}</L>
-              <L to="/coach?tab=attendance">📋 {t("navbar.attendance")}</L>
               <L to="/admin/tournaments">🏆 {t("navbar.tournaments")}</L>
-              <L to="/debt-report">📉 {t("navbar.studentDebts")}</L>
-              <L to="/admin/stats">📊 {t("navbar.stats")}</L>
-              <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
+              <NavDropdown label={`👥 ${t("navbar.athletes")}`} active={anyActive("/coach?tab=attendance", "/debt-report", "/admin/stats", "/team-roster")}>
+                <L to="/coach?tab=attendance">📋 {t("navbar.attendance")}</L>
+                <L to="/debt-report">📉 {t("navbar.studentDebts")}</L>
+                <L to="/admin/stats">📊 {t("navbar.stats")}</L>
+                <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
+              </NavDropdown>
+              <L to="/team-subscription">💳 {t("navbar.teamSubscription")}</L>
               {morePublic()}
             </>
           )}
@@ -270,9 +272,11 @@ export default function Navbar() {
             <>
               <L to="/player">🏠 {t("navbar.dashboard")}</L>
               {athleteId && <L to="/tournaments">🏆 {t("navbar.tournaments")}</L>}
-              <L to="/squad-list">👥 {t("navbar.squadList")}</L>
-              <L to="/jersey-orders">👕 {t("navbar.jerseyOrders")}</L>
-              <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
+              <NavDropdown label={`👥 ${t("navbar.athletes")}`} active={anyActive("/squad-list", "/jersey-orders", "/team-roster")}>
+                <L to="/squad-list">👥 {t("navbar.squadList")}</L>
+                <L to="/jersey-orders">👕 {t("navbar.jerseyOrders")}</L>
+                <L to="/team-roster">📋 {t("navbar.teamRoster")}</L>
+              </NavDropdown>
               {morePublic()}
             </>
           )}

@@ -6,6 +6,7 @@ const Lineup = require("../models/Lineup");
 const Formation = require("../models/Formation");
 const StartingXI = require("../models/StartingXI");
 const flattenAssignments = require("../utils/flattenAssignments");
+const { subscriptionAllows } = require("../middleware/coachPerms");
 
 // Squad-list/formation/starting-XI/roster management routes. No longer gated
 // behind a team's subscription — any Head Coach can manage their team.
@@ -46,6 +47,9 @@ router.get("/my-team", requireRole("HEAD_COACH"), async (req, res) => {
   try {
     const athletes = await Athlete.find({ "assignments.team": req.adminTeam });
     const rows = athletes.flatMap((a) => flattenAssignments(a, req.adminTeam));
+    if (!(await subscriptionAllows(req.adminTeam, "debts"))) {
+      rows.forEach((r) => { delete r.fees; delete r.feeOwed; });
+    }
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });

@@ -5,6 +5,7 @@ import TeamSelect from "../components/TeamSelect";
 import { resolveFileUrl } from "../utils/fileUrl";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../i18n/LanguageContext";
+import PhotoCropInput from "../components/PhotoCropInput";
 import AddressPicker from "../components/AddressPicker";
 import DeleteForeverButton from "../components/DeleteForeverButton";
 
@@ -787,11 +788,10 @@ export default function EditAthlete() {
           </div>
         )}
         <div className="field">
-          <label>{t("editAthlete.photo")}</label>
           {currentPhotoUrl && !photo && (
             <img src={resolveFileUrl(currentPhotoUrl)} alt="Current" className="edit-current-photo" />
           )}
-          <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0])} />
+          <PhotoCropInput label={t("editAthlete.photo")} value={photo} onChange={setPhoto} />
           <p className="help-text">{t("editAthlete.keepCurrentPhoto")}</p>
         </div>
 

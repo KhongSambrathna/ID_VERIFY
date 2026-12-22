@@ -20,10 +20,18 @@ const approvalAction = (athlete, team, role) => {
 };
 exports.approvalAction = approvalAction;
 const { ensurePlayerAccountForAthlete } = require("../utils/playerAccount");
+const { subscriptionAllows } = require("../middleware/coachPerms");
 
 function toBool(value) {
   if (typeof value === "boolean") return value;
   return value === "true" || value === true;
+}
+
+function birthDayMonth(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 // Called whenever an assignment gets approved — if this person has a photo
@@ -99,10 +107,9 @@ function discardStalePendingProfileChangesIfUnreviewable(athlete) {
 // add another team/role to a person who's ALREADY in the system, use
 // POST /api/athletes/:id/assignments instead (see addAssignment below) —
 // that keeps the same profile/photo/verifyId/QR rather than duplicating it.
-// A Head Coach can only register players for their own team, and whatever
-// they submit starts out as approvalStatus "pending" on that assignment —
-// hidden from public search/verify — until an Admin approves it.
-// Admin-created assignments stay "approved" (the schema default).
+// A Head Coach can only register players for their own team. Team roster
+// membership is immediate; identity documents remain unverified until Admin
+// reviews them in Identity Review.
 exports.createAthlete = async (req, res) => {
   try {
     const isHeadCoach = req.adminRole === "HEAD_COACH";
@@ -128,8 +135,8 @@ exports.createAthlete = async (req, res) => {
             {
               team,
               role: role || "PLAYER",
-              approvalStatus: isHeadCoach ? "pending" : "approved",
-              everApproved: !isHeadCoach,
+              approvalStatus: "approved",
+              everApproved: true,
             },
           ]
         : [],
@@ -164,10 +171,6 @@ exports.createAthlete = async (req, res) => {
     athlete.qrCodePublicId = qr.publicId;
 
     await athlete.save();
-
-    if (isHeadCoach && team) {
-      notifyAdmins(`🆕 ${athlete.fullName} was added to ${team} by a Head Coach — needs approval.`, approvalAction(athlete, team));
-    }
 
     res.status(201).json(athlete);
   } catch (err) {
@@ -233,9 +236,17 @@ exports.getAllAthletes = async (req, res) => {
     // payload, not just have them hidden in the UI.
     if (req.adminRole === "PLAYER") {
       rows.forEach((r) => {
+        delete r.dateOfBirth;
+        delete r.supportingDocuments;
         delete r.facebookProfileUrl;
         delete r.conductStatus;
         delete r.conductNotes;
+      });
+    }
+    if ((req.adminRole === "HEAD_COACH" || req.adminRole === "PLAYER") && !(await subscriptionAllows(req.adminTeam, "debts"))) {
+      rows.forEach((r) => {
+        delete r.fees;
+        delete r.feeOwed;
       });
     }
 
@@ -288,8 +299,22 @@ exports.getAthleteById = async (req, res) => {
         delete a.conductStatus;
         delete a.conductNotes;
       });
-      if (!isOwnRecord) delete obj.supportingDocuments;
+      if (!isOwnRecord) {
+        delete obj.supportingDocuments;
+        delete obj.dateOfBirth;
+      }
+      if (!(await subscriptionAllows(req.adminTeam, "debts"))) {
+        (obj.assignments || []).forEach((a) => {
+          delete a.fees;
+        });
+      }
       return res.json(obj);
+    }
+
+    if (isTeamScoped && !(await subscriptionAllows(req.adminTeam, "debts"))) {
+      (athlete.assignments || []).forEach((a) => {
+        delete a.fees;
+      });
     }
 
     res.json(athlete);
@@ -619,14 +644,10 @@ exports.addAssignment = async (req, res) => {
     athlete.assignments.push({
       team,
       role,
-      approvalStatus: isHeadCoach ? "pending" : "approved",
-      everApproved: !isHeadCoach,
+      approvalStatus: "approved",
+      everApproved: true,
     });
     await athlete.save();
-
-    if (isHeadCoach) {
-      notifyAdmins(`🆕 ${athlete.fullName} was added to ${team} (${role}) by a Head Coach — needs approval.`, approvalAction(athlete, team, role));
-    }
 
     res.status(201).json(athlete);
   } catch (err) {
@@ -833,16 +854,9 @@ exports.removeConductNote = async (req, res) => {
 };
 
 // DELETE /api/athletes/:id/assignments/:assignmentId  — remove one team/role.
-// Admin: removed immediately — an optional body { reason } is included in
-// the Head Coach's Telegram notification below, so they know why one of
-// their players disappeared instead of just noticing it's gone. Head
-// Coach: only allowed on their own team's assignment, and it's not an
-// immediate delete — it's flagged pendingRemoval and stays visible until
-// an Admin confirms (approve) or declines (reject) it, same as a
-// brand-new assignment needs approval either way. If this was the
-// person's ONLY assignment, removing it (by an Admin, or once an Admin
-// confirms a Head Coach's request) deletes the whole person record —
-// there's nothing left to keep it around for.
+// Admin removes immediately. A Head Coach can immediately remove only an
+// assignment belonging to their team. If that was the person's only team,
+// remove the full person record; otherwise keep the other team memberships.
 exports.removeAssignment = async (req, res) => {
   try {
     const athlete = await Athlete.findById(req.params.id);
@@ -855,15 +869,6 @@ exports.removeAssignment = async (req, res) => {
       if (assignment.team !== req.adminTeam) {
         return res.status(403).json({ message: "Access denied" });
       }
-      if (assignment.pendingRemoval) return res.json(athlete); // already asked
-      assignment.pendingRemoval = true;
-      await athlete.save();
-      const why = String(req.body?.reason || "").trim();
-      notifyAdmins(
-        `🗑️ Head Coach asked to remove ${athlete.fullName} from ${assignment.team} (${assignment.role})${why ? ` — ${why}` : ""}. Confirm or decline.`,
-        { kind: "removal", action: { type: "assignment", athleteId: String(athlete._id), assignmentId: String(assignment._id) } }
-      );
-      return res.json(athlete);
     }
 
     const reason = String(req.body?.reason || "").trim();
@@ -877,7 +882,7 @@ exports.removeAssignment = async (req, res) => {
       await purgeAthlete(athlete);
       notifyTeamCoaches(
         team,
-        `🗑️ ${fullName} was removed from ${team} by Admin (their only team, so the whole record was deleted)${reason ? ` — ${reason}` : ""}.`
+        `🗑️ ${fullName} was removed from ${team} (their only team, so the whole record was deleted)${reason ? ` — ${reason}` : ""}.`
       );
       return res.json({
         message: "Assignment removed — it was their only team, so the whole record was deleted",
@@ -885,7 +890,7 @@ exports.removeAssignment = async (req, res) => {
       });
     }
     await athlete.save();
-    notifyTeamCoaches(team, `🗑️ ${fullName} was removed from ${team} by Admin${reason ? ` — ${reason}` : ""}.`);
+    notifyTeamCoaches(team, `🗑️ ${fullName} was removed from ${team}${reason ? ` — ${reason}` : ""}.`);
     res.json(athlete);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -1179,7 +1184,7 @@ exports.verifyAthlete = async (req, res) => {
       _id: athlete._id,
       fullName: athlete.fullName,
       khmerName: athlete.khmerName,
-      dateOfBirth: athlete.dateOfBirth,
+      birthDayMonth: birthDayMonth(athlete.dateOfBirth),
       gender: athlete.gender,
       address: athlete.address,
       status: athlete.status,

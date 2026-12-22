@@ -138,6 +138,12 @@ exports.markBakongPaid = async (req, res) => {
     const p = await Payment.findOne({ reference: req.body.md5, method: "BAKONG" }).sort({ createdAt: -1 });
     if (!p) return res.status(404).json({ message: "Bakong payment not found" });
     if (req.adminRole === "PLAYER" || !canSee(req, p)) return res.status(403).json({ message: "Access denied" });
+    if (req.adminRole === "HEAD_COACH" && p.kind !== "TEAM_SUBSCRIPTION") {
+      const { permsOf, subscriptionAllows } = require("../middleware/coachPerms");
+      if ((await permsOf(req.adminTeam)).debts === false || !(await subscriptionAllows(req.adminTeam, "debts"))) {
+        return res.status(403).json({ message: "Admin បានបិទសិទ្ធិបំណុល ឬការជាវក្រុមមិនសកម្មទេ" });
+      }
+    }
     const r = await fees.applyPaid(p._id, { by: req.adminId });
     res.json({ already: Boolean(r.already), ...view(await Payment.findById(p._id)) });
   } catch (err) {

@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import TeamSubscriptionSettings from "../components/TeamSubscriptionSettings";
 
 const TELEGRAM_USERNAME = "sambrathnajr";
 
-// Public marketing/pricing page — no login required. Reads GET /services/pricing
-// (referee + trophy/award pricing, see backend/utils/servicePricing.js). There is
-// no in-app checkout — every service is arranged with the Admin outside the app.
+// Public pricing page. Admins can also configure each team's subscription here.
 export default function PricingPage() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [services, setServices] = useState(null);
+  const [teams, setTeams] = useState([]);
+  const [teamsLoaded, setTeamsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -23,6 +26,14 @@ export default function PricingPage() {
       .catch((err) => setError(err.response?.data?.message || t("pricingPage.failedToLoad")))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (user?.role !== "ADMIN") return;
+    api.get("/teams", { noCoachMode: true })
+      .then(({ data }) => setTeams(data || []))
+      .catch((err) => setError(err.response?.data?.message || t("common.failedToLoad")))
+      .finally(() => setTeamsLoaded(true));
+  }, [user?.role, t]);
 
   // "Contact Admin" placeholder for any service price not filled in yet.
   const money = (value, suffix = "") =>
@@ -42,6 +53,19 @@ export default function PricingPage() {
 
       {!loading && !error && (
         <>
+          {user?.role === "ADMIN" && (
+            <section className="pricing-admin-settings">
+              <h2 className="pricing-section-title">{t("pricingPage.adminSubscriptionSettings")}</h2>
+              <p className="pricing-section-intro">{t("pricingPage.adminSubscriptionSettingsIntro")}</p>
+              {!teamsLoaded ? <p>{t("common.loading")}</p> : teams.length === 0 ? <p>{t("pricingPage.noTeams")}</p> : teams.map((team) => (
+                <TeamSubscriptionSettings
+                  key={`${team._id}:${team.subscription?.amount}:${team.subscription?.durationDays}:${team.subscription?.expiresAt}`}
+                  team={team}
+                  onSaved={(subscription) => setTeams((items) => items.map((item) => item._id === team._id ? { ...item, subscription } : item))}
+                />
+              ))}
+            </section>
+          )}
           <h2 className="pricing-section-title">{t("pricingPage.servicesHeading")}</h2>
           <p className="pricing-section-intro">{t("pricingPage.servicesIntro")}</p>
 

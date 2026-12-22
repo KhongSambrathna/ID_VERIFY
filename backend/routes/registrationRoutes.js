@@ -40,11 +40,11 @@ router.get("/invites/:token/check-duplicate", checkDuplicate);
 router.post("/invites/:token/claim/:athleteId", claimExisting);
 
 // ---- Coach/Admin — managing the links themselves. ----
-// Creating/sending a registration link and listing/revoking links are both
-// open to Admin and Head Coach for their own team — no subscription gate.
+// Admin can manage every team's links. A Head Coach is limited to their own
+// team, its coach permission and (when selected) its active subscription.
 router.use(requireAuth);
 
-router.get("/invites", requireRole("ADMIN", "HEAD_COACH"), listInvites);
+router.get("/invites", requireRole("ADMIN", "HEAD_COACH"), coachCan("invites"), listInvites);
 // Create a link.
 router.post(
   "/invites",
@@ -54,7 +54,7 @@ router.post(
   coachCan("invites"),
   createInvite
 );
-router.delete("/invites/:id", requireRole("ADMIN", "HEAD_COACH"), revokeInvite);
+router.delete("/invites/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("invites"), revokeInvite);
 
 // Admin registration statistics — lots of data for the dashboard:
 // invite counts, registration counts, pending approvals, per-team breakdown,

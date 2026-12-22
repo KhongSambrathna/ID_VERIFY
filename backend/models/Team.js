@@ -130,6 +130,18 @@ const teamSchema = new mongoose.Schema(
       invites: { type: Boolean, default: false }, // registration links for players
       jersey: { type: Boolean, default: true }, // team jersey orders
     },
+    // Each team's paid plan is independent. Selected feature keys are
+    // available while active and become gated after the paid-through date;
+    // roster and public ID lookups are never part of this list.
+    subscription: {
+      amount: { type: Number, default: 0, min: 0 },
+      currency: { type: String, enum: ["USD", "KHR"], default: "USD" },
+      durationDays: { type: Number, default: 365, min: 1 },
+      features: { type: [String], default: [] },
+      status: { type: String, enum: ["inactive", "pending", "active", "expired"], default: "inactive" },
+      startsAt: { type: Date, default: null },
+      expiresAt: { type: Date, default: null },
+    },
     jerseyOrdersClosedNote: { type: String, trim: true, default: "" },
     // Linked team in the Tournament app (tournament.brathna.com) — set when
     // Tournament sends its teams here (linkController.pushTeams).

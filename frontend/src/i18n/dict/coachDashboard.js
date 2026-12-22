@@ -1,9 +1,9 @@
 export const km = {
   "coachDashboard.title": "ផ្ទាំងគ្រប់គ្រងគ្រូបង្វឹក",
   "coachDashboard.descBefore":
-    "បន្ថែម កែសម្រួល និងគ្រប់គ្រងកីឡាករនៅក្នុងក្រុមរបស់អ្នក។ កំណត់ត្រា និងការកែប្រែថ្មីៗនឹងបង្ហាញជា",
+    "បន្ថែម កែសម្រួល និងគ្រប់គ្រងកីឡាករនៅក្នុងក្រុមរបស់អ្នក។",
   "coachDashboard.descAfter":
-    " រហូតដល់អ្នកគ្រប់គ្រងអនុម័ត — ពួកគេនឹងមិនបង្ហាញនៅក្នុងការស្វែងរកសាធារណៈ និងទំព័រផ្ទៀងផ្ទាត់ QR រហូតដល់ពេលនោះទេ។",
+    " ក្រុមអាចគ្រប់គ្រងបញ្ជីកីឡាករបានភ្លាមៗ។ Admin នឹងពិនិត្យ និងផ្ទៀងផ្ទាត់ឯកសារអត្តសញ្ញាណ។",
   "coachDashboard.pendingDebtReport": "របាយការណ៍កំពុងរង់ចាំ និងជំពាក់ថ្លៃ",
   "coachDashboard.idRenewal": "ការបន្តអត្តសញ្ញាណប័ណ្ណ",
   "coachDashboard.tabMyTeam": "ក្រុមរបស់ខ្ញុំ",
@@ -21,10 +21,10 @@ export const km = {
   "coachDashboard.pendingApprovalBadge": "កំពុងរង់ចាំការអនុម័ត",
   "coachDashboard.owes": "ជំពាក់",
   "coachDashboard.needsRenewal": "ត្រូវការបន្តសុពលភាព",
-  "coachDashboard.requestRemoval": "ស្នើសុំដកចេញ",
+  "coachDashboard.removeAssignment": "ដកចេញពីក្រុម",
   "coachDashboard.confirmRemoveAssignment":
-    "ស្នើសុំដកតួនាទី/ក្រុមនេះចេញឬ? អ្នកគ្រប់គ្រងត្រូវការបញ្ជាក់ជាមុនសិន។",
-  "coachDashboard.failedToRequestRemoval": "បរាជ័យក្នុងការស្នើសុំដកចេញ",
+    "ដកកីឡាករនេះចេញពីក្រុមរបស់អ្នកឬ?",
+  "coachDashboard.failedToRemoveAssignment": "មិនអាចដកកីឡាករចេញបានទេ",
   "coachDashboard.tabPlayerAccounts": "គណនីកីឡាករ",
   "coachDashboard.tabRegistration": "តំណចុះឈ្មោះ",
   "coachDashboard.playerAccountsTitle": "គណនីកីឡាករ (ចូលបុគ្គល)",
@@ -67,9 +67,9 @@ export const km = {
 export const en = {
   "coachDashboard.title": "Coach Dashboard",
   "coachDashboard.descBefore":
-    "Add, edit, and manage athletes on your own team. New records and edits go out as",
+    "Add, edit, and manage athletes on your own team.",
   "coachDashboard.descAfter":
-    " until an Admin approves them — they stay hidden from public search and the QR verify page until then.",
+    " Team managers can update their roster immediately. Admin reviews and verifies identity documents.",
   "coachDashboard.pendingDebtReport": "Pending & debt report",
   "coachDashboard.idRenewal": "ID renewal",
   "coachDashboard.tabMyTeam": "My Team",
@@ -87,10 +87,10 @@ export const en = {
   "coachDashboard.pendingApprovalBadge": "Pending approval",
   "coachDashboard.owes": "Owes",
   "coachDashboard.needsRenewal": "Needs renewal",
-  "coachDashboard.requestRemoval": "Request removal",
+  "coachDashboard.removeAssignment": "Remove from team",
   "coachDashboard.confirmRemoveAssignment":
-    "Request removal of this team/role? An Admin needs to confirm it.",
-  "coachDashboard.failedToRequestRemoval": "Failed to request removal",
+    "Remove this player from your team?",
+  "coachDashboard.failedToRemoveAssignment": "Failed to remove the player",
   "coachDashboard.tabPlayerAccounts": "Player accounts",
   "coachDashboard.tabRegistration": "Registration links",
   "coachDashboard.playerAccountsTitle": "Player accounts (individual logins)",

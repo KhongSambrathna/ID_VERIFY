@@ -17,10 +17,10 @@ const {
 router.use(requireAuth, requireRole("ADMIN", "HEAD_COACH"));
 
 router.get("/teams", requireRole("ADMIN"), listTeams);
-router.get("/settings", getSettings);
+router.get("/settings", coachCan("debts"), getSettings);
 router.put("/settings", coachCan("debts"), updateSettings);
-router.get("/summary", summary);
-router.get("/payments", listPayments);
+router.get("/summary", coachCan("debts"), summary);
+router.get("/payments", coachCan("debts"), listPayments);
 router.post("/payments", coachCan("debts"), createPayment);
 router.delete("/payments/:id", coachCan("debts"), deletePayment);
 

@@ -91,7 +91,9 @@ exports.getTeam = async (req, res) => {
           number: Number.isInteger(as.jerseyNumber) ? as.jerseyNumber : null,
           verifyUrl: base && a.verifyId ? `${base}/verify/${encodeURIComponent(a.verifyId)}` : null,
           photoUrl: /^https:\/\//.test(a.photoUrl || "") ? a.photoUrl : null,
-          birthYear: a.dateOfBirth ? new Date(a.dateOfBirth).getUTCFullYear() : null,
+          birthDayMonth: a.dateOfBirth
+            ? `${String(new Date(a.dateOfBirth).getUTCDate()).padStart(2, "0")}/${String(new Date(a.dateOfBirth).getUTCMonth() + 1).padStart(2, "0")}`
+            : null,
           gender: a.gender || null,
         });
       }

@@ -241,20 +241,18 @@ export default function CoachDashboard() {
     }
   };
 
-  // Each row is one team/role assignment on your team (someone with 2 roles
-  // here shows up as 2 cards). Removing one isn't immediate — it's flagged
-  // for an Admin to confirm, same as adding a new one needs their approval.
+  // Each row is one team/role assignment. Team managers can change roster
+  // membership immediately; Admin reviews identity documents separately.
   const removeAssignment = async (athlete) => {
     if (!confirm(t("coachDashboard.confirmRemoveAssignment"))) return;
     try {
       await api.delete(`/athletes/${athlete._id}/assignments/${athlete.assignmentId}`);
       loadData();
     } catch (err) {
-      alert(err.response?.data?.message || t("coachDashboard.failedToRequestRemoval"));
+      alert(err.response?.data?.message || t("coachDashboard.failedToRemoveAssignment"));
     }
   };
 
-  const pendingCount = athletes.filter((a) => a.approvalStatus === "pending" || a.pendingRemoval).length;
 
   // --- Owing tab helpers (same shape as DebtReportPage's, scoped to this
   // team's already-fetched `athletes`) ---
@@ -451,7 +449,6 @@ export default function CoachDashboard() {
           <div className="dash-header" style={{ marginBottom: 12 }}>
             <h3 style={{ margin: 0 }}>
               {t("coachDashboard.myTeamAthletes")}{" "}
-              {pendingCount > 0 && `(${pendingCount} ${t("coachDashboard.pendingApproval")})`}
             </h3>
             <Link to="/admin/new" className="btn btn-primary">
               {t("coachDashboard.addAthlete")}
@@ -486,13 +483,6 @@ export default function CoachDashboard() {
                     <span className={`badge ${athlete.isAvailable ? "verified" : "rejected"}`}>
                       {athlete.isAvailable ? t("common.available") : t("common.notAvailable")}
                     </span>
-                    {athlete.pendingRemoval ? (
-                      <span className="badge rejected">{t("coachDashboard.removalRequested")}</span>
-                    ) : (
-                      athlete.approvalStatus === "pending" && (
-                        <span className="badge rejected">{t("coachDashboard.pendingApprovalBadge")}</span>
-                      )
-                    )}
                     {athlete.feeOwed > 0 && (
                       <span
                         className="badge rejected"
@@ -514,11 +504,9 @@ export default function CoachDashboard() {
                     <Link className="link-btn" to={`/admin/athlete/${athlete._id}/edit`}>
                       {t("common.edit")}
                     </Link>
-                    {!athlete.pendingRemoval && (
-                      <button className="link-btn" onClick={() => removeAssignment(athlete)}>
-                        {t("coachDashboard.requestRemoval")}
-                      </button>
-                    )}
+                    <button className="link-btn" onClick={() => removeAssignment(athlete)}>
+                      {t("coachDashboard.removeAssignment")}
+                    </button>
                   </div>
                 </div>
               ))}

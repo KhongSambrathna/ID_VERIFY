@@ -82,6 +82,7 @@ function getAthleteDocuments(r) {
 export default function TeamRosterPage() {
   const { t } = useLanguage();
   const [roster, setRoster] = useState([]);
+  const [selectedTeam, setSelectedTeam] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -117,6 +118,8 @@ export default function TeamRosterPage() {
   }, []);
 
   const rowKey = (r, idx) => r.assignmentId || `${r._id}-${idx}`;
+  const teams = [...new Set(roster.map((r) => r.team).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const visibleRoster = selectedTeam ? roster.filter((r) => r.team === selectedTeam) : roster;
 
   const toggleSelect = (key) => {
     setSelectedIds((prev) => {
@@ -132,9 +135,9 @@ export default function TeamRosterPage() {
 
   const toggleSelectAll = () => {
     setSelectedIds((prev) =>
-      prev.size === roster.length
+      prev.size === visibleRoster.length && visibleRoster.every((r, i) => prev.has(rowKey(r, roster.indexOf(r))))
         ? new Set()
-        : new Set(roster.map((r, i) => rowKey(r, i)))
+        : new Set([...prev, ...visibleRoster.map((r) => rowKey(r, roster.indexOf(r)))])
     );
   };
 
@@ -169,7 +172,7 @@ export default function TeamRosterPage() {
     );
   }
 
-  const selectedRoster = roster.filter((r, i) => selectedIds.has(rowKey(r, i)));
+  const selectedRoster = visibleRoster.filter((r) => selectedIds.has(rowKey(r, roster.indexOf(r))));
   const teamName = selectedRoster.length > 0 ? selectedRoster[0].team || "" : "";
 
   return (
@@ -304,8 +307,14 @@ export default function TeamRosterPage() {
           </p>
         </div>
         <div className="dash-actions" style={{ gap: 8, display: "flex", flexWrap: "wrap" }}>
+          {teams.length > 1 && (
+            <select className="kh-body" value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)} aria-label={t("teamRoster.filterTeam", "Filter by team")}>
+              <option value="">{t("teamRoster.filterAllTeams", "All teams")}</option>
+              {teams.map((team) => <option key={team} value={team}>{team}</option>)}
+            </select>
+          )}
           <button className="btn btn-outline kh-body" onClick={toggleSelectAll}>
-            {selectedIds.size === roster.length
+            {visibleRoster.length > 0 && visibleRoster.every((r) => selectedIds.has(rowKey(r, roster.indexOf(r))))
               ? t("teamRoster.selectNone", "ដកការជ្រើសរើសទាំងអស់")
               : t("teamRoster.selectAll", "ជ្រើសរើសទាំងអស់")}
           </button>
@@ -329,7 +338,7 @@ export default function TeamRosterPage() {
       </div>
 
       <p className="kh-body no-print" style={{ marginBottom: 10, fontSize: 14, color: "#555" }}>
-        បានជ្រើសរើសកីឡាករចំនួន <strong>{selectedRoster.length}</strong> / {roster.length} នាក់
+        បានជ្រើសរើសកីឡាករចំនួន <strong>{selectedRoster.length}</strong> / {visibleRoster.length} នាក់
       </p>
 
       {/* Selection Table (Screen Only) */}
@@ -340,7 +349,7 @@ export default function TeamRosterPage() {
               <th>
                 <input
                   type="checkbox"
-                  checked={selectedIds.size === roster.length && roster.length > 0}
+                  checked={visibleRoster.length > 0 && visibleRoster.every((r) => selectedIds.has(rowKey(r, roster.indexOf(r))))}
                   onChange={toggleSelectAll}
                 />
               </th>
@@ -355,7 +364,8 @@ export default function TeamRosterPage() {
             </tr>
           </thead>
           <tbody>
-            {roster.map((r, idx) => {
+            {visibleRoster.map((r) => {
+              const idx = roster.indexOf(r);
               const key = rowKey(r, idx);
               const isSelected = selectedIds.has(key);
               const docs = getAthleteDocuments(r);

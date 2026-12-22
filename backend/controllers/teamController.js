@@ -14,7 +14,13 @@ exports.listTeams = async (req, res) => {
       { $group: { _id: "$assignments.team", n: { $sum: 1 } } },
     ]);
     const countByTeam = Object.fromEntries(counts.map((c) => [c._id, c.n]));
-    const withCounts = teams.map((t) => ({ ...t.toObject(), playerCount: countByTeam[t.name] || 0 }));
+    const withCounts = teams.map((t) => {
+      const row = t.toObject();
+      if (row.subscription?.status === "active" && row.subscription.expiresAt && new Date(row.subscription.expiresAt) <= new Date()) {
+        row.subscription.status = "expired";
+      }
+      return { ...row, playerCount: countByTeam[t.name] || 0 };
+    });
     res.json(withCounts);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -265,6 +271,33 @@ exports.updateCoachPerms = async (req, res) => {
     await team.save();
     forgetTeam(team.name);
     res.json({ _id: team._id, name: team.name, coachPerms: team.coachPerms });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// PUT /api/teams/:id/subscription (Admin) — configure this team's paid
+// subscription price, term and the features that expire with it.
+exports.updateTeamSubscription = async (req, res) => {
+  try {
+    const { PERM_KEYS } = require("../middleware/coachPerms");
+    const team = await Team.findById(req.params.id);
+    if (!team) return res.status(404).json({ message: "Team not found" });
+    const amount = Number(req.body?.amount);
+    const durationDays = Number(req.body?.durationDays);
+    const currency = req.body?.currency;
+    if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ message: "Enter a valid subscription amount" });
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 730) return res.status(400).json({ message: "Subscription duration must be 1–730 days" });
+    if (!["USD", "KHR"].includes(currency)) return res.status(400).json({ message: "Currency must be USD or KHR" });
+    const features = Array.isArray(req.body?.features) ? [...new Set(req.body.features)] : [];
+    const subscriptionKeys = [...PERM_KEYS, "attendance"];
+    if (features.some((k) => !subscriptionKeys.includes(k))) return res.status(400).json({ message: "Unknown subscription feature" });
+    team.subscription.amount = amount;
+    team.subscription.durationDays = durationDays;
+    team.subscription.currency = currency;
+    team.subscription.features = features;
+    await team.save();
+    res.json({ _id: team._id, name: team.name, subscription: team.subscription });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

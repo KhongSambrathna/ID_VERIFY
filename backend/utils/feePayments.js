@@ -134,11 +134,29 @@ async function applyPaid(paymentId, { tx = null, by = null } = {}) {
   );
   if (!p) return { already: true };
 
-  const athlete = await Athlete.findById(p.athlete);
+  const athlete = p.athlete ? await Athlete.findById(p.athlete) : null;
   let what = "";
   let left = null;
   let leftCur = "USD";
-  if (p.kind === "TOURNAMENT") {
+  if (p.kind === "TEAM_SUBSCRIPTION") {
+    const Team = require("../models/Team");
+    const team = await Team.findOne({ name: p.team });
+    if (team) {
+      const now = new Date();
+      const oldExpiry = team.subscription?.expiresAt ? new Date(team.subscription.expiresAt) : null;
+      const base = oldExpiry && oldExpiry > now ? oldExpiry : now;
+      const startsAt = base;
+      const days = Math.max(1, Number(p.subscriptionDays) || 365);
+      team.subscription.status = "active";
+      team.subscription.startsAt = startsAt;
+      team.subscription.expiresAt = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+      if (Array.isArray(p.subscriptionFeatures)) team.subscription.features = p.subscriptionFeatures;
+      await team.save();
+      what = `ការជាវក្រុម ${esc(team.name)} (${days} ថ្ងៃ)`;
+    } else {
+      what = "Team subscription (team missing)";
+    }
+  } else if (p.kind === "TOURNAMENT") {
     const t = await Tournament.findById(p.tournament);
     const row = t && t.registrations.id(p.registrationId);
     if (row && !row.convertedToDebt) {

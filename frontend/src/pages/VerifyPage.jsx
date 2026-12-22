@@ -141,7 +141,7 @@ export default function VerifyPage() {
             <div className="detail-grid" style={{ textAlign: "left" }}>
               <div className="detail-item">
                 <div className="detail-label">{t("dob")}</div>
-                <div className="detail-value">{formatDob(athlete.dateOfBirth) || "—"}</div>
+                <div className="detail-value">{athlete.birthDayMonth || "—"}</div>
               </div>
               <div className="detail-item">
                 <div className="detail-label">{t("gender")}</div>

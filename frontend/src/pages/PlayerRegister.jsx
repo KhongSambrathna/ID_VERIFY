@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
+import PhotoCropInput from "../components/PhotoCropInput";
 import { resolveFileUrl } from "../utils/fileUrl";
 import { useLanguage } from "../i18n/LanguageContext";
 import AddressPicker from "../components/AddressPicker";
@@ -239,7 +240,7 @@ export default function PlayerRegister() {
                   {a.khmerName && <div>{a.khmerName}</div>}
                   <small>
                     {t("playerRegister.yourId")}: <b>{a.verifyId}</b>
-                    {a.birthYear ? ` · ${t("playerRegister.born")} ${a.birthYear}` : ""}
+                    {a.birthDayMonth ? ` · ${t("playerRegister.born")} ${a.birthDayMonth}` : ""}
                   </small>
                   <small>
                     {t("playerRegister.teams")}: {a.teams && a.teams.length ? a.teams.join(", ") : "—"}
@@ -338,8 +339,7 @@ export default function PlayerRegister() {
           />
         </div>
         <div className="field">
-          <label>{t("addAthlete.photo")}</label>
-          <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0])} />
+          <PhotoCropInput label={t("addAthlete.photo")} value={photo} onChange={setPhoto} />
         </div>
         <div className="field">
           <label>{t("addAthlete.supportingDocuments")}</label>

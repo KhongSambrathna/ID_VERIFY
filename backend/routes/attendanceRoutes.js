@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { requireAuth, requireRole } = require("../middleware/auth");
+const { coachCan } = require("../middleware/coachPerms");
 const {
   listAttendance,
   attendanceSummary,
@@ -10,16 +11,16 @@ const {
   deleteAttendance,
 } = require("../controllers/attendanceController");
 
-// Attendance recording is a staff (Admin/Head Coach) squad-management tool.
-// No longer gated behind a team's subscription.
+// Attendance recording is a staff squad-management tool and may be selected
+// by Admin as a subscription-gated feature for each team.
 router.use(requireAuth);
 
 // Bare "/summary" above "/:id", same reasoning as tournamentRoutes/athleteRoutes.
-router.get("/summary", requireRole("ADMIN", "HEAD_COACH"), attendanceSummary);
-router.get("/", requireRole("ADMIN", "HEAD_COACH"), listAttendance);
-router.post("/", requireRole("ADMIN", "HEAD_COACH"), createAttendance);
-router.get("/:id", requireRole("ADMIN", "HEAD_COACH"), getAttendance);
-router.put("/:id", requireRole("ADMIN", "HEAD_COACH"), updateAttendance);
-router.delete("/:id", requireRole("ADMIN", "HEAD_COACH"), deleteAttendance);
+router.get("/summary", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), attendanceSummary);
+router.get("/", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), listAttendance);
+router.post("/", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), createAttendance);
+router.get("/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), getAttendance);
+router.put("/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), updateAttendance);
+router.delete("/:id", requireRole("ADMIN", "HEAD_COACH"), coachCan("attendance"), deleteAttendance);
 
 module.exports = router;

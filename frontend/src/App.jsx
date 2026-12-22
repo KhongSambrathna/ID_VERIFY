@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LanguageProvider } from "./i18n/LanguageContext";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminIdentityReview from "./pages/AdminIdentityReview";
 import AddAthlete from "./pages/AddAthlete";
 import EditAthlete from "./pages/EditAthlete";
 import AthleteCardPage from "./pages/AthleteCardPage";
@@ -16,6 +16,7 @@ import SearchPage from "./pages/SearchPage";
 import ChatPage from "./pages/ChatPage";
 import AboutUs from "./pages/AboutUs";
 import CoachDashboard from "./pages/CoachDashboard";
+import TeamSubscriptionPage from "./pages/TeamSubscriptionPage";
 import AdminUsers from "./pages/AdminUsers";
 import AdminTeams from "./pages/AdminTeams";
 import AdminSponsors from "./pages/AdminSponsors";
@@ -159,7 +160,7 @@ export default function App() {
           path="/admin"
           element={
             <ProtectedRoute role="ADMIN">
-              <AdminDashboard />
+              <Navigate to="/admin/identity-review" replace />
             </ProtectedRoute>
           }
         />
@@ -192,6 +193,14 @@ export default function App() {
           element={
             <ProtectedRoute role="ADMIN">
               <AllCardsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/identity-review"
+          element={
+            <ProtectedRoute role="ADMIN">
+              <AdminIdentityReview />
             </ProtectedRoute>
           }
         />
@@ -284,6 +293,14 @@ export default function App() {
           element={
             <ProtectedRoute role="HEAD_COACH">
               <CoachDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/team-subscription"
+          element={
+            <ProtectedRoute role="HEAD_COACH">
+              <TeamSubscriptionPage />
             </ProtectedRoute>
           }
         />

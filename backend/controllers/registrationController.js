@@ -12,6 +12,7 @@ const pendingAction = (athlete, team) => {
   return a ? { action: { type: "assignment", athleteId: String(athlete._id), assignmentId: String(a._id) } } : undefined;
 };
 const { DEFAULT_PLAYER_PASSWORD } = require("../utils/playerAccount");
+const { subscriptionAllows } = require("../middleware/coachPerms");
 
 // Trim and collapse inner spaces in a typed name.
 function cleanName(v) {
@@ -39,7 +40,9 @@ function publicMatch(a) {
     verifyId: a.verifyId,
     photoUrl: a.photoUrl,
     teams: [...new Set((a.assignments || []).filter((x) => x.approvalStatus === "approved").map((x) => x.team))],
-    birthYear: a.dateOfBirth ? new Date(a.dateOfBirth).getFullYear() : null,
+    birthDayMonth: a.dateOfBirth
+      ? `${String(new Date(a.dateOfBirth).getUTCDate()).padStart(2, "0")}/${String(new Date(a.dateOfBirth).getUTCMonth() + 1).padStart(2, "0")}`
+      : null,
   };
 }
 
@@ -80,6 +83,9 @@ async function loadUsableInvite(token) {
   // A capped shared link whose spots are all taken is effectively "used".
   if (invite.usesLeft() === 0) {
     return { error: { status: 404, message: "This registration link has already been used" } };
+  }
+  if (!(await subscriptionAllows(invite.team, "invites"))) {
+    return { error: { status: 403, message: "ការជាវក្រុមមិនសកម្មទេ។ សូមទាក់ទងគ្រូបង្វឹកក្រុមនេះ។" } };
   }
   return { invite };
 }

@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { resolveFileUrl } from "../utils/fileUrl";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../i18n/LanguageContext";
+import PhotoCropInput from "../components/PhotoCropInput";
 import AddressPicker from "../components/AddressPicker";
 
 function toDateInputValue(dob) {
@@ -176,11 +177,10 @@ export default function PlayerEditProfile() {
           <input value={form.address} onChange={update("address")} />
         </div>
         <div className="field">
-          <label>{t("playerEditProfile.photo")}</label>
           {currentPhotoUrl && !photo && (
             <img src={resolveFileUrl(currentPhotoUrl)} alt="Current" className="edit-current-photo" />
           )}
-          <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0])} />
+          <PhotoCropInput label={t("playerEditProfile.photo")} value={photo} onChange={setPhoto} />
           <p className="help-text">{t("playerEditProfile.keepCurrentPhoto")}</p>
         </div>
 

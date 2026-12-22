@@ -6,6 +6,7 @@ import { resolveFileUrl } from "../utils/fileUrl";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../i18n/LanguageContext";
 import AddressPicker from "../components/AddressPicker";
+import PhotoCropInput from "../components/PhotoCropInput";
 
 export default function AddAthlete() {
   const { t } = useLanguage();
@@ -223,8 +224,7 @@ export default function AddAthlete() {
           </select>
         </div>
         <div className="field">
-          <label>{t("addAthlete.photo")}</label>
-          <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0])} />
+          <PhotoCropInput label={t("addAthlete.photo")} value={photo} onChange={setPhoto} />
         </div>
         <div className="field">
           <label>{t("addAthlete.supportingDocuments")}</label>

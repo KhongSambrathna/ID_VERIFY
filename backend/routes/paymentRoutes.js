@@ -13,6 +13,6 @@ router.use(requireAuth);
 // action only — same restriction as adding/editing a fee.
 router.post("/cash", requireRole("ADMIN", "HEAD_COACH"), coachCan("debts"), recordCashPayment);
 
-router.get("/:athleteId/:assignmentId", listPayments);
+router.get("/:athleteId/:assignmentId", coachCan("debts"), listPayments);
 
 module.exports = router;

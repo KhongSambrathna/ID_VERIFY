@@ -10,14 +10,16 @@ const mongoose = require("mongoose");
 // — so the two always agree and nothing elsewhere in the app needs to change.
 const paymentSchema = new mongoose.Schema(
   {
-    athlete: { type: mongoose.Schema.Types.ObjectId, ref: "Athlete", required: true },
+    athlete: { type: mongoose.Schema.Types.ObjectId, ref: "Athlete", default: null },
     // What is being paid:
     //   FEE        → the athlete's owed fees on one team assignment (debts)
     //   TOURNAMENT → one tournament registration's entry fee
-    kind: { type: String, enum: ["FEE", "TOURNAMENT"], default: "FEE" },
+    kind: { type: String, enum: ["FEE", "TOURNAMENT", "TEAM_SUBSCRIPTION"], default: "FEE" },
     assignmentId: { type: mongoose.Schema.Types.ObjectId, default: null },
     tournament: { type: mongoose.Schema.Types.ObjectId, ref: "Tournament", default: null },
     registrationId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    subscriptionDays: { type: Number, default: null },
+    subscriptionFeatures: { type: [String], default: [] },
     team: { type: String, required: true }, // denormalized for easy filtering/reporting
     amount: { type: Number, required: true, min: 0.01 },
     // BAKONG: Bakong Open API (National Bank of Cambodia) KHQR / interbank

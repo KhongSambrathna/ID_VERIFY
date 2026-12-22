@@ -29,7 +29,7 @@ router.get("/qr-image", getBakongQrImage);
 router.post("/check-transaction", checkBakongTransaction);
 
 // Mark a KHQR as paid by hand (saw it in the bank app) — Admin / Head Coach.
-router.post("/mark-paid", requireRole("ADMIN", "HEAD_COACH"), coachCan("debts"), markBakongPaid);
+router.post("/mark-paid", requireRole("ADMIN", "HEAD_COACH"), markBakongPaid);
 
 // Manual record of a Bakong payment — Admin / Head Coach only.
 router.post("/record", requireRole("ADMIN", "HEAD_COACH"), coachCan("debts"), recordBakongPayment);

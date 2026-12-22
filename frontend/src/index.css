@@ -1605,7 +1605,7 @@ table.athletes .actions-cell {
    on phones, starting at a much wider "narrower desktop window" size,
    with generous margin above the widest this nav could realistically
    need, avoids that regardless of how many links get added later. */
-@media (max-width: 1200px) {
+@media (max-width: 1100px) {
   .nav-toggle {
     display: flex;
   }
@@ -3640,13 +3640,89 @@ tr.inv-excluded td:first-child { opacity: 1; }
 .nb-btn.nb-no { background: #fff; border-color: #e5484d; color: #c62828; }
 .nav-bell-done { padding: 0 14px 10px; font-size: 12.5px; color: #5b6576; }
 
-@media (max-width: 1200px) {
+@media (max-width: 1100px) {
   .nav-bell { order: 3; margin-left: auto; }
   .nav-toggle { order: 4; }
 }
 @media (max-width: 640px) {
   .nav-bell-panel { position: fixed; top: calc(var(--navbar-h, 60px) + 6px); left: 12px; right: 12px; width: auto; max-width: none; max-height: calc(100vh - var(--navbar-h, 60px) - 20px); }
 }
+
+/* Clearer navigation spacing and focus states on desktop and touch screens. */
+.navbar nav { gap: 4px; }
+.navbar nav > a,
+.navbar nav .nav-group-btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border-radius: 8px;
+  transition: background-color .16s ease, color .16s ease;
+}
+.navbar nav > a { margin-left: 0; }
+.navbar nav > a:hover,
+.navbar nav .nav-group-btn:hover,
+.nav-group.open > .nav-group-btn {
+  color: #fff;
+  background: rgba(255,255,255,.09);
+}
+.navbar nav > a.active,
+.nav-group.active > .nav-group-btn {
+  color: #fff;
+  background: rgba(255,255,255,.12);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+.navbar nav a:focus-visible,
+.navbar nav button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.navbar nav .nav-group { margin-left: 0; }
+.nav-group-menu {
+  min-width: 220px;
+  top: calc(100% + 8px);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 10px;
+  padding: 6px;
+}
+.nav-group-menu a {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  padding: 8px 11px;
+}
+.nav-group-label { padding: 9px 11px 5px; }
+.lang-switch { margin-left: 4px; }
+
+.photo-crop-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(6, 18, 38, .72); display: grid; place-items: center; padding: 16px; }
+.photo-crop-dialog { width: min(100%, 420px); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border-radius: 14px; background: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.photo-crop-window { position: relative; margin: 14px auto; max-width: 100%; overflow: hidden; border-radius: 12px; background: #101828; touch-action: none; cursor: grab; }
+.photo-crop-window:active { cursor: grabbing; }
+.photo-crop-circle { position: absolute; inset: 0; border: 2px solid rgba(255,255,255,.95); border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.24); pointer-events: none; }
+.photo-crop-zoom { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.photo-crop-zoom input { flex: 1; }
+
+@media (max-width: 1100px) {
+  .navbar nav { gap: 2px; }
+  .navbar nav > a { justify-content: flex-start; }
+  .navbar nav > a,
+  .navbar nav .nav-group-btn {
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 7px;
+  }
+  .navbar nav > a.active,
+  .nav-group.active > .nav-group-btn {
+    box-shadow: inset 3px 0 0 var(--gold);
+    padding-left: 14px;
+  }
+  .navbar nav .nav-group-menu a { min-height: 42px; padding: 10px 12px 10px 24px; }
+  .navbar nav .nav-group-menu { border: 0; border-radius: 8px; margin: 2px 0 6px; }
+}
+
 .nav-chat { text-decoration: none; }
 .nav-chat .nav-bell-btn { text-decoration: none; }
 .navbar .container > .nav-chat { margin-right: -8px; }

@@ -18,7 +18,9 @@ const {
   uploadTeamLogo,
   removeTeamLogo,
   updateCoachPerms,
+  updateTeamSubscription,
 } = require("../controllers/teamController");
+const { getMySubscription, createMySubscriptionPayment } = require("../controllers/teamSubscriptionController");
 const {
   listMyJerseyOrders,
   listTeamJerseyOrders,
@@ -63,6 +65,11 @@ router.get("/mine/logo", requireAuth, requireRole("HEAD_COACH"), getMyLogo);
 router.put("/mine/logo", requireAuth, requireRole("HEAD_COACH"), upload.single("logo"), uploadMyLogo);
 router.delete("/mine/logo", requireAuth, requireRole("HEAD_COACH"), removeMyLogo);
 
+// Per-team subscription: the team's Head Coach can view/request payment;
+// only Admin configures its price, duration and gated features.
+router.get("/mine/subscription", requireAuth, requireRole("HEAD_COACH"), getMySubscription);
+router.post("/mine/subscription/payment", requireAuth, requireRole("HEAD_COACH"), createMySubscriptionPayment);
+
 // This team's jersey/kit print orders. Read access includes PLAYER (own
 // team) same as the KHQR routes above; only an individual Player login
 // (req.athleteId set — checked in the controller) can register/edit/
@@ -70,8 +77,8 @@ router.delete("/mine/logo", requireAuth, requireRole("HEAD_COACH"), removeMyLogo
 // still see the list but not act on it. Head Coach acts on any order on
 // their own team; the equivalent Admin routes (any team, by :id) are
 // below the blanket Admin-only gate.
-router.get("/mine/jersey-orders", requireAuth, requireRole("HEAD_COACH", "PLAYER"), listMyJerseyOrders);
-router.post("/mine/jersey-orders", requireAuth, requireRole("PLAYER"), registerMyJerseyOrder);
+router.get("/mine/jersey-orders", requireAuth, requireRole("HEAD_COACH", "PLAYER"), coachCan("jersey"), listMyJerseyOrders);
+router.post("/mine/jersey-orders", requireAuth, requireRole("PLAYER"), coachCan("jersey"), registerMyJerseyOrder);
 router.post(
   "/mine/jersey-orders/register-admin",
   requireAuth,
@@ -134,6 +141,7 @@ router.put("/:id/logo", upload.single("logo"), uploadTeamLogo);
 router.delete("/:id/logo", removeTeamLogo);
 // What this team's Head Coach may do (switches on the Teams page).
 router.put("/:id/coach-perms", updateCoachPerms);
+router.put("/:id/subscription", updateTeamSubscription);
 
 // Admin flavor of the jersey-order routes above — any team, by Team._id.
 router.get("/:id/jersey-orders", listTeamJerseyOrders);
