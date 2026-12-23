@@ -29,7 +29,7 @@ async function teamsOfMany(accounts) {
   return out;
 }
 
-const PERSON_FIELDS = "username role team athleteId displayName photoUrl";
+const PERSON_FIELDS = "username role team athleteId displayName photoUrl lastActiveAt";
 
 // Name, photo, role and teams for a list of accounts.
 async function peopleOf(accounts) {
@@ -44,9 +44,20 @@ async function peopleOf(accounts) {
       username: a.username,
       role: a.role,
       teams: i.teams,
+      isOnline: Boolean(a.lastActiveAt && Date.now() - new Date(a.lastActiveAt).getTime() < 60_000),
     };
   });
 }
+
+// POST /api/chat/presence — authenticated app heartbeat.
+exports.presence = async (req, res) => {
+  try {
+    await Admin.updateOne({ _id: req.adminId }, { $set: { lastActiveAt: new Date() } });
+    res.status(204).end();
+  } catch (err) {
+    fail(res, err);
+  }
+};
 
 async function me(req) {
   const acc = await Admin.findById(req.adminId).select(PERSON_FIELDS).lean();

@@ -257,7 +257,9 @@ export default function Navbar() {
             <>
               <L to="/coach">🏠 {t("navbar.dashboard")}</L>
               <L to="/admin/tournaments">🏆 {t("navbar.tournaments")}</L>
-              <NavDropdown label={`👥 ${t("navbar.athletes")}`} active={anyActive("/coach?tab=attendance", "/debt-report", "/admin/stats", "/team-roster")}>
+              <NavDropdown label={`👥 ${t("navbar.athletes")}`} active={anyActive("/admin/identity-review", "/admin/new", "/coach?tab=attendance", "/debt-report", "/admin/stats", "/team-roster")}>
+                <L to="/admin/identity-review">🪪 {t("navbar.identityReview")}</L>
+                <L to="/admin/new">➕ {t("navbar.addAthlete")}</L>
                 <L to="/coach?tab=attendance">📋 {t("navbar.attendance")}</L>
                 <L to="/debt-report">📉 {t("navbar.studentDebts")}</L>
                 <L to="/admin/stats">📊 {t("navbar.stats")}</L>

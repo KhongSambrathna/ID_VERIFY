@@ -83,6 +83,15 @@ function canSee(req, tournament) {
   return teams.length === 0 || (!!req.adminTeam && teams.includes(req.adminTeam));
 }
 
+// Open tournaments may be visible to every team, but registration details
+// (names, IDs, photos and DOB snapshots) are restricted to each caller's
+// own team. Admin can review the full registration list.
+function tournamentResponse(req, tournament) {
+  const data = tournament.toObject ? tournament.toObject() : tournament;
+  if (req.adminRole === "ADMIN") return data;
+  return { ...data, registrations: (data.registrations || []).filter((row) => row.team === req.adminTeam) };
+}
+
 // PLAYER-role registrations of one team (what every per-team rule counts).
 function teamPlayerRegs(tournament, team) {
   return tournament.registrations.filter((r) => r.team === team && !isStaffRole(r.role));
@@ -424,7 +433,7 @@ exports.createTournament = async (req, res) => {
       notifyAdmins(`🏆 New tournament "${tournament.name}" open for registration (all teams).`);
     }
 
-    res.status(201).json(tournament);
+    res.status(201).json(tournamentResponse(req, tournament));
   } catch (err) {
     if (err && err.status) return res.status(err.status).json({ message: err.message });
     res.status(500).json({ message: err.message });
@@ -449,6 +458,10 @@ exports.listTournaments = async (req, res) => {
     // never blocks the rest.
     if (req.adminRole === "ADMIN" || req.adminRole === "HEAD_COACH") {
       for (const t of tournaments) {
+        // An open tournament may include many teams. A coach can view its
+        // public details, but must never trigger debt settlement for other
+        // teams by simply opening the tournament list.
+        if (!canManage(req, t)) continue;
         try {
           await settleUnpaidToDebt(t);
         } catch {
@@ -463,9 +476,9 @@ exports.listTournaments = async (req, res) => {
   }
 };
 
-// GET /api/tournaments/:id — full detail including the registration list.
-// A Player (shared or individual) can see who else has registered — same
-// visibility as the rest of the roster/fee info they already get.
+// GET /api/tournaments/:id — full detail. Admin sees all registrations;
+// Head Coach and Player see registrations for their own team only, even in
+// open-to-all tournaments. Team counts/rules remain available for context.
 exports.getTournament = async (req, res) => {
   try {
     const tournament = await Tournament.findById(req.params.id);
@@ -503,7 +516,7 @@ exports.getTournament = async (req, res) => {
     }
 
     // Same reasoning as listTournaments — staff-only, best-effort.
-    if (req.adminRole !== "PLAYER") {
+    if (canManage(req, tournament)) {
       try {
         await settleUnpaidToDebt(tournament);
       } catch {
@@ -520,8 +533,13 @@ exports.getTournament = async (req, res) => {
       if (mine) myRegistrationId = mine._id;
     }
 
+    const visibleRegistrations = req.adminRole === "ADMIN"
+      ? tournament.registrations
+      : tournament.registrations.filter((registration) => registration.team === req.adminTeam);
+
     res.json({
       ...tournament.toObject(),
+      registrations: visibleRegistrations,
       overageRules: getOverageRules(tournament),
       homeAreas: homeAreas(tournament),
       teamStats: teamStats(tournament),
@@ -579,7 +597,7 @@ exports.updateTournament = async (req, res) => {
     }
 
     await tournament.save();
-    res.json(tournament);
+    res.json(tournamentResponse(req, tournament));
   } catch (err) {
     if (err && err.status) return res.status(err.status).json({ message: err.message });
     res.status(500).json({ message: err.message });
@@ -799,7 +817,7 @@ exports.registerSelf = async (req, res) => {
 
     notifyTeamCoaches(row.team, `📝 ${row.fullName} registered for "${tournament.name}" (${row.team}).`);
 
-    res.status(201).json(tournament);
+    res.status(201).json(tournamentResponse(req, tournament));
   } catch (err) {
     if (err && err.status) return res.status(err.status).json({ message: err.message });
     res.status(500).json({ message: err.message });
@@ -843,7 +861,7 @@ exports.registerOnBehalf = async (req, res) => {
     await tournament.save();
     await addAthleteToLineup(lineup, row.athlete);
 
-    res.status(201).json(tournament);
+    res.status(201).json(tournamentResponse(req, tournament));
   } catch (err) {
     if (err && err.status) return res.status(err.status).json({ message: err.message });
     res.status(500).json({ message: err.message });
@@ -885,7 +903,7 @@ exports.unregister = async (req, res) => {
     }
 
     if (isOwnRow && !isStaff) {
-      if (row.pendingRemoval) return res.json(tournament); // already requested — no-op
+      if (row.pendingRemoval) return res.json(tournamentResponse(req, tournament)); // already requested — no-op
       row.pendingRemoval = true;
       await tournament.save();
       const text = `🚪 ${row.fullName} asked to withdraw from "${tournament.name}" (${row.team}) — needs Admin/Head Coach confirmation.`;
@@ -895,7 +913,7 @@ exports.unregister = async (req, res) => {
       };
       notifyAdmins(text, opts);
       notifyTeamCoaches(row.team, text, opts);
-      return res.json(tournament);
+      return res.json(tournamentResponse(req, tournament));
     }
 
     const removedAthleteId = row.athlete;
@@ -940,7 +958,7 @@ exports.keepRegistration = async (req, res) => {
     await tournament.save();
     resolveRef(`withdrawal:${row._id}`, "reject", req.adminId);
     notifyTeamCoaches(row.team, `↩️ ${row.fullName}'s withdrawal request from "${tournament.name}" was declined — they stay registered.`);
-    res.json(tournament);
+    res.json(tournamentResponse(req, tournament));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -987,7 +1005,7 @@ exports.setRegistrationPaid = async (req, res) => {
     row.feePaidBy = amount > 0 ? req.adminId : null;
 
     await tournament.save();
-    res.json(tournament);
+    res.json(tournamentResponse(req, tournament));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -1004,7 +1022,7 @@ exports.settleTournamentNow = async (req, res) => {
     if (!canManage(req, tournament)) return res.status(403).json({ message: "Access denied" });
 
     await settleUnpaidToDebt(tournament, { force: true });
-    res.json(tournament);
+    res.json(tournamentResponse(req, tournament));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -1022,7 +1040,7 @@ exports.setRegistrationClosed = async (req, res) => {
 
     tournament.registrationClosed = !!req.body.closed;
     await tournament.save();
-    res.json(tournament);
+    res.json(tournamentResponse(req, tournament));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

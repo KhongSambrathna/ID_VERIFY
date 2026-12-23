@@ -52,6 +52,9 @@ const adminSchema = new mongoose.Schema(
     displayName: { type: String, trim: true, default: "" },
     photoUrl: { type: String, default: "" },
     photoPublicId: { type: String, default: "" },
+    // Updated by the authenticated app heartbeat; chat treats accounts seen
+    // within the last 60 seconds as online.
+    lastActiveAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

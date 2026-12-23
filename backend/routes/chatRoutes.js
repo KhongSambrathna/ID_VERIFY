@@ -6,6 +6,7 @@ const c = require("../controllers/chatController");
 // 💬 Chat — every signed-in account. Same team: chat directly; another
 // team: friend request first; Admin: anyone.
 router.use(requireAuth);
+router.post("/presence", c.presence);
 router.get("/people", c.people);
 router.get("/suggestions", c.suggestions);
 router.post("/friends", c.requestFriend);

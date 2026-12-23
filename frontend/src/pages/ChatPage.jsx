@@ -35,7 +35,15 @@ export default function ChatPage() {
   const loadConvs = useCallback(() => {
     api
       .get("/chat/conversations")
-      .then(({ data }) => setConvs(data.items || []))
+      .then(({ data }) => {
+        const items = data.items || [];
+        setConvs(items);
+        setActive((current) => {
+          if (!current) return current;
+          const latest = items.find((item) => item.other?._id === current.other?._id)?.other;
+          return latest ? { ...current, other: latest } : current;
+        });
+      })
       .catch(() => setConvs((v) => v || []));
   }, []);
   const loadPeople = useCallback((query = "") => {
@@ -59,9 +67,13 @@ export default function ChatPage() {
     loadConvs();
     loadPeople();
     loadSuggest();
-    const id = setInterval(() => !document.hidden && loadConvs(), LIST_POLL);
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      loadConvs();
+      loadPeople(q.trim());
+    }, LIST_POLL);
     return () => clearInterval(id);
-  }, [loadConvs, loadPeople]);
+  }, [loadConvs, loadPeople, q]);
 
   // Search (debounced).
   useEffect(() => {
@@ -132,6 +144,7 @@ export default function ChatPage() {
         ];
   }, [people, q]);
   const unreadChats = (convs || []).filter((c) => c.unread > 0).length;
+  const onlineCount = (people || []).filter((p) => p.isOnline).length;
 
   const relationLabel = (p) =>
     p.relation === "team"
@@ -177,7 +190,7 @@ export default function ChatPage() {
                   ×
                 </button>
                 <Avatar name={p.name} photoUrl={p.photoUrl} size={54} />
-                <div className="chat-suggest-name">{p.name}</div>
+                <div className="chat-suggest-name">{p.name}{p.isOnline && <span className="chat-online-badge"><i />{t("chat.online")}</span>}</div>
                 <div className="chat-suggest-why">{reasonText(p.reasons?.[0]) || p.teams.join(", ")}</div>
                 {direct ? (
                   <button type="button" className="chat-btn primary" onClick={() => openWith(p._id)}>
@@ -204,7 +217,7 @@ export default function ChatPage() {
       <button type="button" className="chat-person-main" onClick={() => (["admin", "team", "friend"].includes(p.relation) ? openWith(p._id) : null)}>
         <Avatar name={p.name} photoUrl={p.photoUrl} size={40} />
         <span className="chat-person-text">
-          <span className="chat-person-name">{p.name}</span>
+          <span className="chat-person-name">{p.name}{p.isOnline && <span className="chat-online-badge"><i />{t("chat.online")}</span>}</span>
           <span className="chat-person-sub">
             {[p.khmerName, p.teams.join(", ") || (p.role === "ADMIN" ? "" : p.role), relationLabel(p)].filter(Boolean).join(" · ")}
           </span>
@@ -250,7 +263,7 @@ export default function ChatPage() {
               {t("chat.chats")} {unreadChats > 0 && <span className="chat-count">{unreadChats}</span>}
             </button>
             <button type="button" className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>
-              {t("chat.people")} {received.length > 0 && <span className="chat-count">{received.length}</span>}
+              {t("chat.people")} <span className="chat-online-total">{onlineCount} {t("chat.online")}</span> {received.length > 0 && <span className="chat-count">{received.length}</span>}
             </button>
           </div>
         </div>
@@ -278,7 +291,7 @@ export default function ChatPage() {
                 <Avatar name={c.other.name} photoUrl={c.other.photoUrl} size={44} />
                 <span className="chat-conv-text">
                   <span className="chat-conv-top">
-                    <span className="chat-person-name">{c.other.name}</span>
+                    <span className="chat-person-name">{c.other.name}{c.other.isOnline && <span className="chat-online-badge"><i />{t("chat.online")}</span>}</span>
                     <span className="chat-conv-time">{c.last?.at && (sameDay(c.last.at, Date.now()) ? hhmm(c.last.at) : new Date(c.last.at).toLocaleDateString())}</span>
                   </span>
                   <span className="chat-conv-last">
@@ -434,7 +447,7 @@ function Thread({ conv, me, onBack, onChanged, onUnfriend, onAddFriend }) {
         </button>
         <Avatar name={other.name} photoUrl={other.photoUrl} size={38} />
         <div className="chat-thread-who">
-          <div className="chat-person-name">{other.name}</div>
+          <div className="chat-person-name">{other.name}{other.isOnline && <span className="chat-online-badge"><i />{t("chat.online")}</span>}</div>
           <div className="chat-person-sub">{[other.teams?.join(", ") || other.role, other.relation === "friend" ? `🤝 ${t("chat.friend")}` : ""].filter(Boolean).join(" · ")}</div>
         </div>
         {other.isFriend && (

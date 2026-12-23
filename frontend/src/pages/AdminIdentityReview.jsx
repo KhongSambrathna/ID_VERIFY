@@ -8,6 +8,8 @@ import { useAuth } from "../context/AuthContext";
 export default function AdminIdentityReview() {
   const { t, language } = useLanguage();
   const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
+  const canManageRoster = isAdmin || role === "HEAD_COACH";
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -82,8 +84,10 @@ export default function AdminIdentityReview() {
 
   return (
     <main className="container dash-body" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      <h1>{km ? "ពិនិត្យឯកសារកំណត់អត្តសញ្ញាណកីឡាករ" : "Review player identity documents"}</h1>
-      <p>{km ? "មើលរូបថត និងឯកសារអត្តសញ្ញាណ រួចចុចផ្ទៀងផ្ទាត់។ ការបន្ថែមឬដកកីឡាករចេញពីក្រុម មិនត្រូវការការអនុម័តពី Admin ទេ។" : "Review player photos and identity documents, then verify them. Team managers can add or remove roster members without Admin approval."}</p>
+      <h1>{km ? "ពិនិត្យអត្តសញ្ញាណ និងគ្រប់គ្រងកីឡាករ" : "Player identity and roster"}</h1>
+      <p>{isAdmin
+        ? (km ? "ពិនិត្យឯកសារកីឡាករគ្រប់ក្រុម និងផ្ទៀងផ្ទាត់អត្តសញ្ញាណ។ អ្នកក៏អាចមើល កែប្រែ និងគ្រប់គ្រងបញ្ជីកីឡាករបាន។" : "Review identity documents across teams, verify players, and manage player records.")
+        : (km ? "គ្រប់គ្រងកីឡាករក្នុងក្រុមរបស់អ្នក។ អ្នកអាចមើល ឬកែព័ត៌មាន និងបន្ថែម/ដកកីឡាករ; Admin ជាអ្នកផ្ទៀងផ្ទាត់ឯកសារអត្តសញ្ញាណ។" : "Manage your team's players: view or edit details, add or remove players. Admin verifies identity documents.")}</p>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "0 0 16px" }}>
         <span className="badge">{km ? "កំណត់ត្រា" : "Records"}: {rows.length}</span>
@@ -108,7 +112,7 @@ export default function AdminIdentityReview() {
           {km ? "បង្ហាញតែមិនទាន់ផ្ទៀងផ្ទាត់" : "Unverified only"}
         </label>
         <strong>{filtered.length} {km ? "កំណត់ត្រា" : "records"}</strong>
-        {role === "ADMIN" && <Link to="/admin/new" className="btn btn-primary">{km ? "+ បន្ថែមកីឡាករ" : "+ Add player"}</Link>}
+        {canManageRoster && <Link to="/admin/new" className="btn btn-primary">{km ? "+ បន្ថែមកីឡាករ" : "+ Add player"}</Link>}
       </div>
 
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
@@ -118,7 +122,7 @@ export default function AdminIdentityReview() {
             const key = `${r._id}:${r.assignmentId}`;
             const docs = (r.supportingDocuments || []).filter((d) => d.fileUrl);
             const waiting = r.status !== "verified";
-            const canVerify = docs.length > 0 && waiting;
+            const canVerify = isAdmin && docs.length > 0 && waiting;
             return <article key={key} style={{ border: "1px solid #d8dce5", borderRadius: 12, padding: 14, background: "white" }}>
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 {r.photoUrl ? <a href={resolveFileUrl(r.photoUrl)} target="_blank" rel="noreferrer"><img src={resolveFileUrl(r.photoUrl)} alt={r.fullName} style={{ width: 76, height: 76, objectFit: "cover", borderRadius: 9 }} /></a> : <div style={{ width: 76, height: 76, display: "grid", placeItems: "center", background: "#eef0f4", borderRadius: 9 }}>—</div>}
@@ -142,7 +146,7 @@ export default function AdminIdentityReview() {
               </div> : <p style={{ color: "#b42318", fontWeight: 600 }}>{km ? "ខ្វះឯកសារកំណត់អត្តសញ្ញាណ — មិនទាន់អាចបញ្ជាក់បានទេ" : "Identity documents missing — cannot verify yet"}</p>}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
                 <span className={`badge ${waiting ? "pending" : "verified"}`}>{waiting ? (docs.length ? (km ? "ឯកសាររង់ចាំផ្ទៀងផ្ទាត់" : "Documents need verification") : (km ? "ខ្វះឯកសារ" : "Missing documents")) : (km ? "បានផ្ទៀងផ្ទាត់ឯកសារ" : "Documents verified")}</span>
-                {role === "ADMIN" && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {canManageRoster && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <Link className="action-btn" to={`/admin/athlete/${r._id}?team=${encodeURIComponent(r.team || "")}`}>{km ? "មើល" : "View"}</Link>
                   <Link className="action-btn" to={`/admin/athlete/${r._id}/edit`}>{km ? "កែប្រែ" : "Edit"}</Link>
                   <button className="action-btn danger" disabled={actionBusy === `delete:${r.assignmentId}`} onClick={() => removeAssignment(r)}>{actionBusy === `delete:${r.assignmentId}` ? "…" : (km ? "លុប" : "Delete")}</button>

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LanguageProvider } from "./i18n/LanguageContext";
+import { useAuth } from "./context/AuthContext";
+import api from "./api/axios";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
@@ -71,7 +73,23 @@ function GoToShop({ path }) {
 export default function App() {
   // Counts every page opened, for the admin Analytics page.
   usePageTracking();
+  const { isAuthed } = useAuth();
   const { pathname } = useLocation();
+
+  // Keep signed-in accounts visible as online in Chat while the app is active.
+  useEffect(() => {
+    if (!isAuthed) return undefined;
+    const ping = () => {
+      if (!document.hidden) api.post("/chat/presence").catch(() => {});
+    };
+    ping();
+    const timer = setInterval(ping, 25_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [isAuthed]);
 
   // The Telegram Mini App shop moved to the shop site.
   if (pathname.startsWith("/tg-shop")) {
@@ -200,7 +218,7 @@ export default function App() {
         <Route
           path="/admin/identity-review"
           element={
-            <ProtectedRoute role="ADMIN">
+            <ProtectedRoute role={["ADMIN", "HEAD_COACH"]}>
               <AdminIdentityReview />
             </ProtectedRoute>
           }
